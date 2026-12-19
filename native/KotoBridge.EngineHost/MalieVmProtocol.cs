@@ -186,7 +186,10 @@ internal static class MalieVmProtocol
 
         // The parser must be able to read the rebuilt file and produce the
         // exact same bytes again before anything is staged for patch output.
-        _ = ParseAndVerifyOriginal(rebuilt, "rebuilt EXEC");
+        MSEScript reparsed = ParseAndVerifyOriginal(rebuilt, "rebuilt EXEC");
+        if (reparsed.Strings.Count != script.Strings.Count ||
+            reparsed.Strings.Where((line, i) => !string.Equals(line.Dump(), script.Strings[i].Dump(), StringComparison.Ordinal)).Any())
+            throw new InvalidDataException("The rebuilt EXEC does not re-read to the same dialogue table; refusing to stage it.");
 
         Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
         if (File.Exists(destination))
@@ -261,8 +264,15 @@ internal static class MalieVmProtocol
         }
         byte[] roundTrip = script.Save();
         if (!roundTrip.SequenceEqual(data))
+        {
+            int limit = Math.Min(roundTrip.Length, data.Length);
+            int firstDiff = 0;
+            while (firstDiff < limit && roundTrip[firstDiff] == data[firstDiff]) firstDiff++;
             throw new InvalidDataException(
-                $"The {label} does not pass the Malie VM byte-for-byte round-trip check. This game variant is not enabled for patching.");
+                $"The {label} does not pass the Malie VM byte-for-byte round-trip check " +
+                $"(original {data.Length:N0} bytes, rebuilt {roundTrip.Length:N0}, first difference at offset 0x{firstDiff:X}). " +
+                "This game variant is not enabled for patching.");
+        }
         return script;
     }
 

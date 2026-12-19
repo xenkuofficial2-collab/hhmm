@@ -24,8 +24,13 @@ namespace KotoBridge.EngineCore.Malie.MseLib.classes
             }
         }
         public string End { get; private set; }
+        // Raw decoded text and its Dump() as first read; lets Save() keep untouched lines verbatim.
+        public string OriginalRaw { get; private set; }
+        public string OriginalDump { get; private set; }
+        public bool IsModified => !string.Equals(Dump(), OriginalDump, StringComparison.Ordinal);
         public LineItem(string line)
         {
+            OriginalRaw = line;
             line = line.Replace("\a\f1\0", "[NAME]");
             var regex = new Regex(@"\a\u0008(?<voice>v_.*\d+)\0(?<content>.*)",RegexOptions.Singleline);
             var match = regex.Match(line);
@@ -52,6 +57,7 @@ namespace KotoBridge.EngineCore.Malie.MseLib.classes
                 End = "";
             }
             Texts = line.Split('\n').Select(x => new StringItem(x,0)).ToList();
+            OriginalDump = Dump();
         }
         private string GetVoicePath()
         {

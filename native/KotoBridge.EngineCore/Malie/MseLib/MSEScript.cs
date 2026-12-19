@@ -19,6 +19,7 @@ namespace KotoBridge.EngineCore.Malie.MseLib
     {
         private uint Magic { get; set; }
         private byte[] Trailer { get; set; } = Array.Empty<byte>();
+        private readonly VMParser parser;
         public List<StringItem> DataStrings { get; set; }
         public List<VarItem> Vars { get; private set; }
         public List<FunctionItem> Functions { get; private set; }
@@ -34,6 +35,7 @@ namespace KotoBridge.EngineCore.Malie.MseLib
                 throw new InvalidDataException("Malie EXEC size is outside the supported safety limits.");
 
             var parser = new VMParser(data);
+            this.parser = parser;
             Magic = parser.Magic;
             Trailer = parser.Trailer;
             Vars = parser.Vars;
@@ -165,7 +167,7 @@ namespace KotoBridge.EngineCore.Malie.MseLib
             foreach (var lineItem in Strings)
             {
                 writer.Write(offset);
-                var text = lineItem.Dump() + '\0';
+                var text = (lineItem.IsModified ? lineItem.Dump() : lineItem.OriginalRaw) + '\0';
                 var line = Encoding.Unicode.GetBytes(text);
                 lines.Add(line);
                 writer.Write(line.Length - sizeof(ushort));
@@ -177,19 +179,138 @@ namespace KotoBridge.EngineCore.Malie.MseLib
                 writer.Write(line);
             }
         }
+        private static byte[] EncodeDataString(StringItem stringItem)
+        {
+            var line = stringItem.Dump().Replace("[NAME]", "\a\f1\0") + "\0";
+            var bytes = Encoding.Unicode.GetBytes(line);
+            if (regex.IsMatch(line))
+            {
+                Array.Resize(ref bytes, bytes.Length + sizeof(ushort));
+            }
+            return bytes;
+        }
+
+        private static void CompareSection(byte[] rebuilt, byte[] source, long sourceStart, long sourceLength, string label)
+        {
+            long limit = Math.Min(rebuilt.LongLength, sourceLength);
+            long i = 0;
+            while (i < limit && rebuilt[i] == source[sourceStart + i]) i++;
+            if (i == limit && rebuilt.LongLength == sourceLength)
+                return;
+            throw new InvalidDataException(
+                $"The Malie {label} do not rebuild byte-for-byte (first difference at file offset 0x{sourceStart + i:X}; " +
+                $"rebuilt {rebuilt.LongLength:N0} bytes, original {sourceLength:N0}). Editing names/choices in this variant is not supported.");
+        }
+
+        private byte[] BuildTitles()
+        {
+            using var ms = new MemoryStream();
+            using var w = new BinaryWriter(ms);
+            WriteTitles(w);
+            w.Flush();
+            return ms.ToArray();
+        }
+
+        private byte[] BuildCode()
+        {
+            uint codeLength = CalCodeLength();
+            using var ms = new MemoryStream();
+            using var w = new BinaryWriter(ms);
+            WriteCode(w, codeLength);
+            w.Flush();
+            return ms.ToArray();
+        }
+
+        // Rebuilds the variable/function/label tables and the VM code from the parsed model with every
+        // string at its original offset, and requires them to equal the original bytes. Needed only
+        // before a data-string (name/choice) edit moves offsets; dialogue edits never touch these sections.
+        public void VerifyRebuildFidelity()
+        {
+            foreach (var item in DataStrings)
+                item.Offset = item.OriginalOffset;
+            byte[] code = BuildCode(); // also assigns command offsets used by the tables
+            byte[] titles = BuildTitles();
+            byte[] source = parser.Source;
+            CompareSection(titles, source, 0, parser.TitlesEnd, "variable/function/label tables");
+            long codeFieldStart = (long)parser.VMDataOffset + parser.VMDataLength;
+            CompareSection(code, source, codeFieldStart, parser.StringsStart - codeFieldStart, "VM code");
+        }
+
+        private void WriteEditedPrefix(BinaryWriter writer)
+        {
+            byte[] source = parser.Source;
+            VerifyRebuildFidelity();
+
+            long dataStart = parser.VMDataOffset;
+            long dataLength = parser.VMDataLength;
+            var region = new MemoryStream();
+            long cursor = 0;
+            StringItem container = null;
+            long containerEnd = 0;
+            uint containerNew = 0;
+            foreach (var item in DataStrings.OrderBy(x => x.OriginalOffset).ToList())
+            {
+                long start = item.OriginalOffset;
+                long end = Math.Min(start + item.RawLength, dataLength);
+                bool changed = !string.Equals(item.Text, item.OriginalText, StringComparison.Ordinal);
+                if (start < cursor)
+                {
+                    // Points inside a string that was already emitted.
+                    if (changed || container == null || ContainerChanged(container))
+                        throw new InvalidDataException("Malie data strings overlap in the VM data block; editing them is not supported.");
+                    item.Offset = containerNew + (uint)(start - container.OriginalOffset);
+                    continue;
+                }
+                region.Write(source, (int)(dataStart + cursor), (int)(start - cursor));
+                item.Offset = (uint)region.Length;
+                if (changed)
+                {
+                    byte[] encoded = EncodeDataString(item);
+                    region.Write(encoded, 0, encoded.Length);
+                }
+                else
+                {
+                    region.Write(source, (int)(dataStart + start), (int)(end - start));
+                }
+                cursor = end;
+                container = item;
+                containerEnd = end;
+                containerNew = item.Offset;
+            }
+            region.Write(source, (int)(dataStart + cursor), (int)(dataLength - cursor));
+
+            uint codeLength = CalCodeLength();
+            WriteTitles(writer);
+            writer.Write((uint)region.Length);
+            writer.Write(region.ToArray());
+            WriteCode(writer, codeLength);
+        }
+
+        private static bool ContainerChanged(StringItem item) =>
+            !string.Equals(item.Text, item.OriginalText, StringComparison.Ordinal);
+
         public byte[] Save()
         {
+            byte[] source = parser.Source;
+            bool dataChanged = DataStrings.Any(ContainerChanged);
+            bool stringsChanged = Strings.Any(line => line.IsModified);
+
             using (var stream = new MemoryStream())
             using (var writer = new BinaryWriter(stream))
             {
-                var dataLength = CalcDataStringsLength();
-                var codeLength = CalCodeLength();
-                WriteTitles(writer);
-                WriteDataStrings(writer,dataLength);
-                WriteCode(writer,codeLength);
-                WriteStrings(writer);
+                if (dataChanged)
+                    WriteEditedPrefix(writer);
+                else
+                    writer.Write(source, 0, (int)parser.StringsStart);
+
+                if (stringsChanged)
+                    WriteStrings(writer);
+                else
+                    writer.Write(source, (int)parser.StringsStart, (int)(parser.StringsEnd - parser.StringsStart));
+
                 if (Trailer.Length > 0)
                     writer.Write(Trailer);
+                writer.Flush();
                 return stream.ToArray();
             }
         }

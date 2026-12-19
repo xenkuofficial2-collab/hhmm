@@ -36,6 +36,11 @@ namespace KotoBridge.EngineCore.Malie.MseLib.classes
             }
         }
         public StringTag Tag { get; set; }
+        // Snapshot of the string as read from the EXEC, used to leave untouched strings byte-identical.
+        public string OriginalText { get; private set; }
+        public uint OriginalOffset { get; private set; }
+        // Byte length of the string's original span in the VM data block (including terminators).
+        public int RawLength { get; set; }
         public StringItem(string line, uint offset, bool auto_unescape = true)
         {
             Offset = offset;
@@ -44,6 +49,8 @@ namespace KotoBridge.EngineCore.Malie.MseLib.classes
             {
                 Text = Text.Escape();
             }
+            OriginalText = Text;
+            OriginalOffset = offset;
         }
         public string Dump()
         {

@@ -32,11 +32,18 @@ namespace KotoBridge.EngineCore.Malie.MseLib
         // Bytes after the end of the dialogue-string payload (alignment/padding in some
         // editions). Kept verbatim so a rebuilt EXEC round-trips byte-for-byte.
         public byte[] Trailer { get; private set; } = Array.Empty<byte>();
+        public byte[] Source { get; private set; }
+        // Section boundaries in the original file.
+        public long TitlesEnd { get; private set; }     // offset of the VM-data length field
+        public long StringsStart { get; private set; }  // first byte after the VM code block
+        public long StringsEnd { get; private set; }    // first byte after the dialogue-string payload
         public VMParser(byte[] data)
         {
+            Source = data;
             using (var reader = new BinaryReader(new MemoryStream(data)))
             {
                 ReadTitles(reader);
+                TitlesEnd = reader.BaseStream.Position;
                 ReadVMData(reader);
                 var chapterNames = new List<string>();
                 var chapterIndex = new List<uint>();
@@ -305,7 +312,8 @@ namespace KotoBridge.EngineCore.Malie.MseLib
             var save_offset = reader.BaseStream.Position;
             reader.BaseStream.Position = offset;
             var str = ReadString(reader);
-            var stringItem = new StringItem(str, localOffset);
+            int rawLength = checked((int)(reader.BaseStream.Position - offset));
+            var stringItem = new StringItem(str, localOffset) { RawLength = rawLength };
             reader.BaseStream.Position = save_offset;
             DataStringsByOffset.Add(localOffset, stringItem);
             DataStrings.Add(stringItem);
@@ -565,6 +573,7 @@ namespace KotoBridge.EngineCore.Malie.MseLib
             DataStringsByOffset = new Dictionary<uint, StringItem>();
             VMCodeOffset = (uint)reader.BaseStream.Position;
             var end = reader.BaseStream.Position + VMCodeLength;
+            StringsStart = end;
             Disasm = new List<string>();
 
             var v = new List<ChapterStringConfig>();
@@ -740,6 +749,7 @@ namespace KotoBridge.EngineCore.Malie.MseLib
             }
             Strings = new List<LineItem>();
             long payloadEnd = startOffset + tableLength;
+            StringsEnd = payloadEnd;
             long total = reader.BaseStream.Length;
             if (payloadEnd < total)
             {
