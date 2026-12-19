@@ -13,9 +13,11 @@ from PySide6.QtWidgets import (
     QTableWidgetItem, QVBoxLayout, QWidget, QHeaderView, QAbstractItemView,
     QSplitter, QTreeWidget, QTreeWidgetItem, QButtonGroup, QMenu,
     QStackedWidget, QListWidget, QListWidgetItem, QTabWidget, QProgressDialog, QSpinBox, QStyledItemDelegate, QStyle,
+    QTableView,
 )
 
 from kotobridge import branding, qa, theme
+from kotobridge.editor_widgets import DetailPane, EntryDelegate, EntryTableModel, ROW_HEIGHT
 from kotobridge.memory import TranslationMemory
 from kotobridge.project import Project
 from kotobridge.engines.native_engine import AmbiguousEngineError, ENGINE_DEFINITIONS
@@ -214,6 +216,16 @@ class MainWindow(QMainWindow):
         self.save_timer.setInterval(800)
         self.save_timer.timeout.connect(self._save_project_quietly)
         self._dark = False
+        self._detail_index: int | None = None
+        self._filter_timer = QTimer(self)
+        self._filter_timer.setSingleShot(True)
+        self._filter_timer.setInterval(180)
+        self._filter_timer.timeout.connect(self._apply_filter)
+        self._stats_timer = QTimer(self)
+        self._stats_timer.setSingleShot(True)
+        self._stats_timer.setInterval(350)
+        self._stats_timer.timeout.connect(self._refresh_stats)
+        self._tree_progress: dict[tuple, tuple] = {}
         self._theme_buttons: list[QPushButton] = []
         self.setWindowIcon(branding.app_icon())
         self._ui_settings = self._load_ui_settings()
@@ -609,8 +621,12 @@ class MainWindow(QMainWindow):
         self.file_tree.setObjectName("fileTree")
         self.file_tree.setColumnCount(2)
         self.file_tree.setHeaderHidden(True)
-        self.file_tree.setColumnWidth(0, 132)
-        self.file_tree.setColumnWidth(1, 78)
+        tree_header = self.file_tree.header()
+        tree_header.setStretchLastSection(False)
+        tree_header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        tree_header.setSectionResizeMode(1, QHeaderView.ResizeMode.Fixed)
+        self.file_tree.setColumnWidth(1, 82)
+        self.file_tree.setTextElideMode(Qt.TextElideMode.ElideRight)
         self.file_tree.setRootIsDecorated(True)
         self.file_tree.setIndentation(13)
         self.file_tree.setUniformRowHeights(False)
@@ -666,32 +682,57 @@ class MainWindow(QMainWindow):
         self.filter_edit.setClearButtonEnabled(True)
         self.filter_edit.setMinimumWidth(175)
         self.filter_edit.setMaximumWidth(275)
-        self.filter_edit.textChanged.connect(self._apply_filter)
+        self.filter_edit.textChanged.connect(lambda *_: self._filter_timer.start())
         filter_row.addWidget(self.filter_edit, 1)
         text_layout.addLayout(filter_row)
 
-        self.table = QTableWidget(0, 5)
+        self.table_model = EntryTableModel(self)
+        self.table = QTableView()
         self.table.setObjectName("translationTable")
-        self.table.setHorizontalHeaderLabels(["#", "STATUS", "SPEAKER", "SOURCE (JA)", "TRANSLATION"])
+        self.table.setModel(self.table_model)
+        self._entry_delegate = EntryDelegate(self.table, lambda: self._dark)
+        self.table.setItemDelegate(self._entry_delegate)
         table_header = self.table.horizontalHeader()
         table_header.setSectionResizeMode(0, QHeaderView.ResizeMode.Fixed)
         table_header.setSectionResizeMode(1, QHeaderView.ResizeMode.Fixed)
         table_header.setSectionResizeMode(2, QHeaderView.ResizeMode.Interactive)
         table_header.setSectionResizeMode(3, QHeaderView.ResizeMode.Stretch)
         table_header.setSectionResizeMode(4, QHeaderView.ResizeMode.Stretch)
-        self.table.setColumnWidth(0, 43)
-        self.table.setColumnWidth(1, 92)
-        self.table.setColumnWidth(2, 105)
+        table_header.setHighlightSections(False)
+        table_header.setDefaultAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+        self.table.setColumnWidth(0, 58)
+        self.table.setColumnWidth(1, 104)
+        self.table.setColumnWidth(2, 132)
         self.table.verticalHeader().setVisible(False)
-        self.table.verticalHeader().setDefaultSectionSize(62)
+        self.table.verticalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Fixed)
+        self.table.verticalHeader().setDefaultSectionSize(ROW_HEIGHT)
         self.table.setWordWrap(True)
-        self.table.setTextElideMode(Qt.TextElideMode.ElideRight)
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
-        self.table.setAlternatingRowColors(False)
+        self.table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.table.setVerticalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
+        self.table.setMouseTracking(True)
         self.table.setShowGrid(False)
-        self.table.setSortingEnabled(False)
-        self.table.itemChanged.connect(self._table_edited)
-        text_layout.addWidget(self.table, 1)
+        self.table.setFrameShape(QFrame.Shape.NoFrame)
+        self.table.selectionModel().currentRowChanged.connect(self._current_row_changed)
+        self.table.activated.connect(lambda *_: self.detail_pane.focus_editor())
+        self.table.doubleClicked.connect(lambda *_: self.detail_pane.focus_editor())
+
+        self.detail_pane = DetailPane(lambda: self._dark)
+        self.detail_pane.text_edited.connect(self._detail_text_edited)
+        self.detail_pane.previous_requested.connect(lambda: self._step_row(-1))
+        self.detail_pane.next_requested.connect(lambda: self._step_row(1))
+        self.detail_pane.leave_requested.connect(lambda: self.table.setFocus())
+
+        text_split = QSplitter(Qt.Orientation.Vertical)
+        text_split.setChildrenCollapsible(False)
+        text_split.setHandleWidth(1)
+        text_split.addWidget(self.table)
+        text_split.addWidget(self.detail_pane)
+        text_split.setStretchFactor(0, 3)
+        text_split.setStretchFactor(1, 2)
+        text_split.setSizes([480, 280])
+        text_layout.addWidget(text_split, 1)
 
         editor.addWidget(text_panel)
         editor.setSizes([218, 1002])
@@ -810,8 +851,18 @@ class MainWindow(QMainWindow):
             #translationTable { background: #ffffff; alternate-background-color: #ffffff; color: #31323d; border: 0; gridline-color: #f0f0f3; selection-background-color: #f3f2ff; selection-color: #313087; outline: 0; }
             #translationTable::item { padding: 9px 8px; border-bottom: 1px solid #eeeef2; }
             #translationTable::item:selected { background: #f0efff; color: #303087; }
-            QHeaderView::section { background: #ffffff; color: #9295a0; border: 0; border-bottom: 1px solid #e8e8ee; padding: 8px 7px; font-size: 7.3pt; font-weight: 700; }
+            QHeaderView::section { background: #fafafc; color: #8a8d99; border: 0; border-bottom: 1px solid #e8e8ee; padding: 9px 10px; font-size: 7.3pt; font-weight: 700; letter-spacing: 0.6px; }
             QSplitter::handle { background: #e8e8ed; }
+            #detailPane { background: #f5f6fb; border-top: 1px solid #e5e7ef; }
+            #detailCard { background: #ffffff; border: 1px solid #e5e7ef; border-radius: 12px; }
+            #detailText { background: transparent; border: 0; selection-background-color: #dcdaff; selection-color: #2a2870; }
+            QPlainTextEdit#detailText { font-size: 11.5pt; font-family: "Segoe UI", "Yu Gothic UI", "Arial"; }
+            QTextBrowser#detailText { font-family: "Yu Gothic UI", "Meiryo UI", "Segoe UI", "Arial"; }
+            #detailLineTitle { color: #1f2030; font-size: 11pt; font-weight: 700; background: transparent; }
+            #codeStatus { background: transparent; }
+            #detailNavButton, #detailActionButton { padding: 5px 12px; border-radius: 8px; font-size: 8.7pt; min-height: 16px; }
+            #detailPane #primaryButton { padding: 6px 14px; font-size: 8.7pt; border-radius: 8px; min-height: 16px; }
+            #detailPane QLabel#muted { background: transparent; }
             QProgressBar { background: #ededf2; border: 0; border-radius: 2px; min-height: 4px; max-height: 4px; color: transparent; }
             QProgressBar::chunk { background: #42c59b; border-radius: 2px; }
             QMenu { background: #ffffff; color: #30313c; border: 1px solid #e0e1e8; padding: 5px; }
@@ -869,8 +920,10 @@ class MainWindow(QMainWindow):
         for button in getattr(self, "_theme_buttons", []):
             button.setIcon(branding.theme_icon(mode if mode in ("light", "dark") else "system", glyph))
             button.setToolTip(f"{self._THEME_LABELS.get(mode, 'Theme')}  ·  click to change (Ctrl+Shift+D)")
-        if getattr(self, "project", None) is not None and hasattr(self, "table"):
-            self._refresh_table()
+        if hasattr(self, "table"):
+            self._entry_delegate.clear_cache()
+            self.table.viewport().update()
+            self.detail_pane.refresh_theme()
 
     def cycle_theme(self):
         order = ["system", "light", "dark"]
@@ -884,6 +937,8 @@ class MainWindow(QMainWindow):
         for keys, handler in (
             ("Ctrl+K", self.command_palette), ("Ctrl+Shift+D", self.cycle_theme),
             ("Ctrl+Shift+Q", self.quality_check), ("Ctrl+G", self.go_to_line), ("Ctrl+H", self.find_replace),
+            ("Alt+Down", lambda: self._step_row(1)), ("Alt+Up", lambda: self._step_row(-1)),
+            ("Ctrl+F", lambda: (self.filter_edit.setFocus(), self.filter_edit.selectAll())),
         ):
             shortcut = QShortcut(QKeySequence(keys), self)
             shortcut.activated.connect(handler)
@@ -946,10 +1001,7 @@ class MainWindow(QMainWindow):
         self.filter_edit.clear()
         self._file_filter = None
         self._set_status_filter("all")
-        self.table.selectRow(row)
-        item = self.table.item(row, 4)
-        if item is not None:
-            self.table.scrollToItem(item, QAbstractItemView.ScrollHint.PositionAtCenter)
+        self._select_entry(row)
         self.raise_()
         self.activateWindow()
 
@@ -1826,11 +1878,7 @@ class MainWindow(QMainWindow):
             return
         self.project.source_language = str(self.source_language.currentData() or "JA")
         self.project.target_language = str(self.target_language.currentData() or "EN-US")
-        self.table.setHorizontalHeaderLabels([
-            "#", "STATUS", "SPEAKER",
-            f"SOURCE ({self.project.source_language})",
-            f"TRANSLATION ({self.project.target_language})",
-        ])
+        self.table_model.set_language_headers(self.project.source_language, self.project.target_language)
         if self.project_file is not None:
             self.save_timer.start()
 
@@ -2227,140 +2275,113 @@ class MainWindow(QMainWindow):
     def _refresh_table(self):
         if not self.project:
             return
-        entries = self.project.entries
-        translated = sum(bool(entry.target.strip()) for entry in entries)
-        edited = sum(getattr(entry, "status", "") == "edited" for entry in entries)
-        pending = sum(not entry.target.strip() for entry in entries)
-
         project_name = self.project.project_name
         self._set_combo_data(self.source_language, self.project.source_language)
         self._set_combo_data(self.target_language, self.project.target_language)
         self.project_heading.setText(project_name or "Translation project")
         self.project_subtitle.setText(str(self.project.game_folder))
         self.engine_label.setText(self.project.engine_name)
-        self.count_label.setText(f"{len(entries):,} lines · {translated:,} translated · {pending:,} pending")
-        self.table.setHorizontalHeaderLabels([
-            "#", "STATUS", "SPEAKER",
-            f"SOURCE ({self.source_language.currentData()})",
-            f"TRANSLATION ({self.target_language.currentData()})",
-        ])
 
+        keep = self._detail_index
+        self.table.selectionModel().blockSignals(True)
+        self.table_model.set_entries(self.project.entries)
+        self.table_model.set_language_headers(
+            str(self.source_language.currentData()), str(self.target_language.currentData()))
+        self.table.selectionModel().blockSignals(False)
+        self._entry_delegate.clear_cache()
         self._refresh_file_tree()
-        self.table.blockSignals(True)
-        self.table.setRowCount(len(entries))
-        for row, entry in enumerate(entries):
-            status = "pending" if not entry.target.strip() else (
-                "edited" if getattr(entry, "status", "") == "edited" else "translated"
-            )
-            speaker = ""
-            marker = "Speaker: "
-            if marker in entry.context:
-                speaker = entry.context.split(marker, 1)[1].split(" · ", 1)[0]
+        self._apply_filter()
+        self._refresh_stats()
+        if keep is not None and not self._select_entry(keep):
+            self.detail_pane.set_enabled(False)
+            self._detail_index = None
+        elif keep is None and self.table_model.rowCount():
+            self.table.selectRow(0)
 
-            number_item = QTableWidgetItem(str(row + 1))
-            number_item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
-            number_item.setFlags(number_item.flags() & ~Qt.ItemFlag.ItemIsEditable)
-
-            status_item = QTableWidgetItem(status)
-            status_item.setFlags(status_item.flags() & ~Qt.ItemFlag.ItemIsEditable)
-            if status == "translated":
-                status_item.setForeground(QColor(self._c("#16724f")))
-                status_item.setBackground(QColor(self._c("#eaf8f1")))
-            elif status == "edited":
-                status_item.setForeground(QColor(self._c("#855b16")))
-                status_item.setBackground(QColor(self._c("#fff6e5")))
-            else:
-                status_item.setForeground(QColor(self._c("#6f7885")))
-
-            speaker_item = QTableWidgetItem(speaker)
-            speaker_item.setFlags(speaker_item.flags() & ~Qt.ItemFlag.ItemIsEditable)
-
-            source = QTableWidgetItem(entry.source)
-            source.setToolTip(f"File: {entry.file}" + (f"\n{entry.context}" if entry.context else ""))
-            source.setFlags(source.flags() & ~Qt.ItemFlag.ItemIsEditable)
-
-            target = QTableWidgetItem(entry.target)
-            target.setToolTip("Double-click to edit. Changes are saved automatically.")
-            self.table.setItem(row, 0, number_item)
-            self.table.setItem(row, 1, status_item)
-            self.table.setItem(row, 2, speaker_item)
-            self.table.setItem(row, 3, source)
-            self.table.setItem(row, 4, target)
-        self.table.blockSignals(False)
-
-        counts = {
-            "all": len(entries),
-            "pending": pending,
-            "translated": translated - edited,
-            "edited": edited,
-            "failed": sum(getattr(entry, "status", "") == "failed" for entry in entries),
-        }
+    def _refresh_stats(self):
+        """Cheap counters: header text, filter chips, overall bar and per-file progress."""
+        if not self.project:
+            return
+        entries = self.project.entries
+        translated = edited = failed = 0
+        file_counts: dict[str, list[int]] = {}
+        for entry in entries:
+            done = bool(entry.target.strip())
+            values = file_counts.setdefault(entry.file, [0, 0])
+            values[1] += 1
+            if done:
+                translated += 1
+                values[0] += 1
+                if getattr(entry, "status", "") == "edited":
+                    edited += 1
+            elif getattr(entry, "status", "") == "failed":
+                failed += 1
+        total = len(entries)
+        pending = total - translated
+        percent = round(translated * 100 / total) if total else 0
+        self.count_label.setText(f"{total:,} lines · {translated:,} translated ({percent}%) · {pending:,} pending")
+        if not getattr(self, "_worker", None):
+            self.progress.setValue(percent)
+        counts = {"all": total, "pending": pending, "translated": translated - edited, "edited": edited, "failed": failed}
         labels = {"all": "All", "pending": "Pending", "translated": "Translated", "edited": "Edited", "failed": "Failed"}
         for key, button in self.status_buttons.items():
             button.setText(f"{labels[key]}  {counts[key]:,}")
-        self._apply_filter()
+        folder_counts: dict[str, list[int]] = {}
+        for relative, (done, count) in file_counts.items():
+            prefix: list[str] = []
+            for part in PurePosixPath(relative).parts[:-1]:
+                prefix.append(part)
+                bucket = folder_counts.setdefault("/".join(prefix), [0, 0])
+                bucket[0] += done
+                bucket[1] += count
+        for (kind, value), (item, text, bar) in self._tree_progress.items():
+            if kind == "all":
+                done, count = translated, total
+            elif kind == "folder":
+                done, count = folder_counts.get(value, [0, 0])
+            else:
+                done, count = file_counts.get(value, [0, 0])
+            text.setText(f"{round(done * 100 / count)}%" if count else "—")
+            text.setToolTip(f"{done:,} of {count:,} translated")
+            item.setToolTip(0, f"{item.text(0)}: {done:,} of {count:,} translated")
+            bar.setValue(round(done * 100 / max(count, 1)))
+            item.setForeground(0, QColor(self._c("#5553c7")) if count and done == count else QColor(self._c("#42434f")))
 
     def _refresh_file_tree(self):
         self.file_tree.blockSignals(True)
         self.file_tree.clear()
+        self._tree_progress = {}
 
-        file_counts: dict[str, list[int]] = {}
-        folder_counts: dict[str, list[int]] = {}
-        for entry in self.project.entries:
-            values = file_counts.setdefault(entry.file, [0, 0])
-            values[1] += 1
-            if entry.target.strip():
-                values[0] += 1
+        files = sorted({entry.file for entry in self.project.entries}, key=str.casefold)
 
-            parts = PurePosixPath(entry.file).parts
-            prefix: list[str] = []
-            for part in parts[:-1]:
-                prefix.append(part)
-                folder_key = "/".join(prefix)
-                counts = folder_counts.setdefault(folder_key, [0, 0])
-                counts[1] += 1
-                if entry.target.strip():
-                    counts[0] += 1
-
-        translated_all = sum(value[0] for value in file_counts.values())
-        total_all = sum(value[1] for value in file_counts.values())
-
-        def add_row(parent, label: str, key: tuple[str, str], counts: list[int], expanded: bool = False):
-            done, total = counts
+        def add_row(parent, label: str, key: tuple[str, str], expanded: bool = False):
             item = QTreeWidgetItem(parent, [label, ""])
             item.setData(0, Qt.ItemDataRole.UserRole, key)
-            item.setToolTip(0, f"{label}: {done:,} of {total:,} translated")
+            item.setToolTip(0, label)
             item.setExpanded(expanded)
-            item.setForeground(0, QColor("#5553c7") if total and done == total else QColor("#42434f"))
 
             progress_cell = QWidget(self.file_tree)
             progress_layout = QHBoxLayout(progress_cell)
-            progress_layout.setContentsMargins(0, 0, 5, 0)
-            progress_layout.setSpacing(5)
-            progress_text = QLabel(f"{done}/{total}" if total else "—", progress_cell)
+            progress_layout.setContentsMargins(0, 0, 6, 0)
+            progress_layout.setSpacing(6)
+            progress_text = QLabel("", progress_cell)
             progress_text.setObjectName("treeProgressText")
             progress_text.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
             progress_bar = QProgressBar(progress_cell)
             progress_bar.setObjectName("treeProgressBar")
             progress_bar.setRange(0, 100)
-            progress_bar.setValue(round(done * 100 / max(total, 1)))
             progress_bar.setTextVisible(False)
-            progress_bar.setFixedSize(39, 5)
+            progress_bar.setFixedSize(34, 5)
+            progress_layout.addStretch()
             progress_layout.addWidget(progress_text)
             progress_layout.addWidget(progress_bar)
             self.file_tree.setItemWidget(item, 1, progress_cell)
+            self._tree_progress[key] = (item, progress_text, progress_bar)
             return item
 
-        root = add_row(
-            self.file_tree,
-            "All files",
-            ("all", ""),
-            [translated_all, total_all],
-            expanded=True,
-        )
-
+        root = add_row(self.file_tree, "All files", ("all", ""), expanded=True)
         folder_nodes: dict[str, QTreeWidgetItem] = {}
-        for relative, values in sorted(file_counts.items(), key=lambda item: item[0].casefold()):
+        for relative in files:
             parts = PurePosixPath(relative).parts or (relative,)
             parent = root
             prefix: list[str] = []
@@ -2368,16 +2389,15 @@ class MainWindow(QMainWindow):
                 prefix.append(part)
                 key = "/".join(prefix)
                 if key not in folder_nodes:
-                    folder_nodes[key] = add_row(
-                        parent, part, ("folder", key), folder_counts.get(key, [0, 0]), expanded=False
-                    )
+                    folder_nodes[key] = add_row(parent, part, ("folder", key), expanded=False)
                 parent = folder_nodes[key]
-            add_row(parent, parts[-1], ("file", relative), values)
+            add_row(parent, parts[-1], ("file", relative))
 
         self.file_tree.expandToDepth(1)
         self.file_tree.setCurrentItem(root)
         self._file_filter = None
         self.file_tree.blockSignals(False)
+        self._refresh_stats()
 
     def _file_selection_changed(self):
         items = self.file_tree.selectedItems()
@@ -2401,23 +2421,65 @@ class MainWindow(QMainWindow):
     def _apply_filter(self, *_args):
         if not self.project:
             return
-        query = self.filter_edit.text().strip().casefold()
-        for row, entry in enumerate(self.project.entries):
-            entry_status = "pending" if not entry.target.strip() else (
-                "edited" if getattr(entry, "status", "") == "edited" else "translated"
-            )
-            matches_query = not query or query in " ".join(
-                (entry.source, entry.target, entry.file, entry.context)
-            ).casefold()
-            matches_status = self._status_filter == "all" or entry_status == self._status_filter
-            matches_file = True
-            if self._file_filter:
-                kind, value = self._file_filter
-                if kind == "file":
-                    matches_file = entry.file == value
-                elif kind == "folder":
-                    matches_file = entry.file == value or entry.file.startswith(value.rstrip("/") + "/")
-            self.table.setRowHidden(row, not (matches_query and matches_status and matches_file))
+        self._filter_timer.stop()
+        keep = self._detail_index
+        self.table.selectionModel().blockSignals(True)
+        self.table_model.apply_filter(self.filter_edit.text(), self._status_filter, self._file_filter)
+        self.table.selectionModel().blockSignals(False)
+        shown, total = self.table_model.rowCount(), self.table_model.entry_count()
+        if shown != total:
+            self.status.setText(f"Showing {shown:,} of {total:,} lines")
+        elif self.status.text().startswith("Showing "):
+            self.status.setText("Ready · Original game files are never edited")
+        if keep is not None and self._select_entry(keep, scroll=False):
+            return
+        if shown:
+            self.table.selectRow(0)
+        else:
+            self.detail_pane.set_enabled(False)
+            self._detail_index = None
+
+    # ---- selection and editing ---------------------------------------------
+    def _select_entry(self, global_index: int, scroll: bool = True) -> bool:
+        view_row = self.table_model.view_row(global_index)
+        if view_row is None:
+            return False
+        self.table.selectRow(view_row)
+        self.table.setCurrentIndex(self.table_model.index(view_row, 3))
+        if scroll:
+            self.table.scrollTo(self.table_model.index(view_row, 3), QAbstractItemView.ScrollHint.PositionAtCenter)
+        return True
+
+    def _current_row_changed(self, current, _previous):
+        if not self.project or not current.isValid():
+            return
+        global_index = self.table_model.global_index(current.row())
+        self._detail_index = global_index
+        entry = self.project.entries[global_index]
+        self.detail_pane.load(entry, global_index, current.row(), self.table_model.rowCount(), entry.file)
+
+    def _step_row(self, delta: int):
+        current = self.table.currentIndex()
+        row = (current.row() if current.isValid() else -1) + delta
+        if 0 <= row < self.table_model.rowCount():
+            self.table.selectRow(row)
+            self.table.setCurrentIndex(self.table_model.index(row, 3))
+            self.table.scrollTo(self.table_model.index(row, 3))
+            if self.detail_pane.editor.hasFocus() or delta > 0:
+                self.detail_pane.focus_editor()
+
+    def _detail_text_edited(self, text: str):
+        if not self.project or self._detail_index is None:
+            return
+        entry = self.project.entries[self._detail_index]
+        if entry.target == text:
+            return
+        entry.target = text
+        entry.status = "edited" if text.strip() else "untranslated"
+        self.table_model.entry_changed(self._detail_index)
+        self._stats_timer.start()
+        if self.project_file is not None:
+            self.save_timer.start()
 
     def go_to_line(self):
         if not self.project or not self.project.entries:
@@ -2431,11 +2493,8 @@ class MainWindow(QMainWindow):
         self._set_status_filter("all")
         self.filter_edit.clear()
         self.file_tree.setCurrentItem(self.file_tree.topLevelItem(0))
-        row = line - 1
-        self.table.scrollToItem(
-            self.table.item(row, 0), QAbstractItemView.ScrollHint.PositionAtCenter
-        )
-        self.table.setCurrentCell(row, 4)
+        self._apply_filter()
+        self._select_entry(line - 1)
 
     def find_replace(self):
         if not self.project:
@@ -2459,18 +2518,6 @@ class MainWindow(QMainWindow):
         self._refresh_table()
         self._save_project_quietly()
         self.status.setText(f"Replaced text in {changed:,} translations")
-
-    def _table_edited(self, item):
-        if not self.project or item.column() != 4:
-            return
-        row = item.row()
-        entry = self.project.entries[row]
-        entry.target = item.text()
-        entry.status = "edited" if entry.target.strip() else "untranslated"
-        self._refresh_table()
-        self.table.setCurrentCell(row, 4)
-        if self.project_file is not None:
-            self.save_timer.start()
 
     def _save_project_quietly(self):
         if not self.project or self.project_file is None:
