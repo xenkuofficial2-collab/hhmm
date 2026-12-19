@@ -5,17 +5,17 @@ import os
 import sys
 from pathlib import Path, PurePosixPath
 
-from PySide6.QtCore import QEventLoop, QObject, QRunnable, QThreadPool, Signal, Slot, Qt, QTimer
-from PySide6.QtGui import QAction, QColor, QKeySequence, QShortcut
+from PySide6.QtCore import QEventLoop, QObject, QRunnable, QSize, QThreadPool, Signal, Slot, Qt, QTimer
+from PySide6.QtGui import QAction, QColor, QFont, QIcon, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QApplication, QCheckBox, QComboBox, QDialog, QFileDialog, QFrame, QHBoxLayout, QLabel, QLineEdit,
     QMainWindow, QMessageBox, QPushButton, QProgressBar, QTableWidget, QInputDialog,
     QTableWidgetItem, QVBoxLayout, QWidget, QHeaderView, QAbstractItemView,
     QSplitter, QTreeWidget, QTreeWidgetItem, QButtonGroup, QMenu,
-    QStackedWidget, QListWidget, QListWidgetItem, QTabWidget, QProgressDialog, QSpinBox,
+    QStackedWidget, QListWidget, QListWidgetItem, QTabWidget, QProgressDialog, QSpinBox, QStyledItemDelegate, QStyle,
 )
 
-from kotobridge import qa, theme
+from kotobridge import branding, qa, theme
 from kotobridge.memory import TranslationMemory
 from kotobridge.project import Project
 from kotobridge.engines.native_engine import AmbiguousEngineError, ENGINE_DEFINITIONS
@@ -121,6 +121,40 @@ def run_in_background(func, *args, **kwargs):
     return waiter.result
 
 
+class ProjectItemDelegate(QStyledItemDelegate):
+    """Draws a saved project as a bold name over a muted detail line."""
+
+    title_color = QColor("#1f2030")
+    detail_color = QColor("#7b8094")
+    selected_color = QColor("#3a37a8")
+
+    def sizeHint(self, option, index):
+        return QSize(option.rect.width(), 66)
+
+    def paint(self, painter, option, index):
+        text = str(index.data(Qt.ItemDataRole.DisplayRole) or "")
+        name, _, detail = text.partition("\n")
+        shell = type(option)(option)
+        shell.text = ""
+        style = option.widget.style() if option.widget else QApplication.style()
+        style.drawControl(QStyle.ControlElement.CE_ItemViewItem, shell, painter, option.widget)
+        selected = bool(option.state & QStyle.StateFlag.State_Selected)
+        rect = option.rect.adjusted(18, 11, -18, -11)
+        painter.save()
+        title_font = QFont(option.font)
+        title_font.setPointSizeF(option.font.pointSizeF() + 0.7)
+        title_font.setWeight(QFont.Weight.DemiBold)
+        painter.setFont(title_font)
+        painter.setPen(self.selected_color if selected else self.title_color)
+        painter.drawText(rect.adjusted(0, 0, 0, -22), Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop,
+                         painter.fontMetrics().elidedText(name, Qt.TextElideMode.ElideRight, rect.width()))
+        painter.setFont(option.font)
+        painter.setPen(self.detail_color)
+        painter.drawText(rect.adjusted(0, 22, 0, 0), Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop,
+                         painter.fontMetrics().elidedText(detail, Qt.TextElideMode.ElideRight, rect.width()))
+        painter.restore()
+
+
 class ArchiveScanWorker(QRunnable):
     def __init__(self, root: Path):
         super().__init__()
@@ -180,11 +214,14 @@ class MainWindow(QMainWindow):
         self.save_timer.setInterval(800)
         self.save_timer.timeout.connect(self._save_project_quietly)
         self._dark = False
+        self._theme_buttons: list[QPushButton] = []
+        self.setWindowIcon(branding.app_icon())
         self._ui_settings = self._load_ui_settings()
         self._qa_dialog = None
         self._build_ui()
         self._style()
         self._install_shortcuts()
+        self._set_combo_data(self.provider, str(self._ui_settings.get("default_provider", "deepl")))
 
 
     def _build_ui(self):
@@ -197,147 +234,201 @@ class MainWindow(QMainWindow):
         self._refresh_recent_projects()
         self.stack.setCurrentWidget(self.projects_page)
 
+    def _build_nav(self, *, editor: bool) -> QFrame:
+        """Top bar shared by the projects page and the editor."""
+        nav = QFrame()
+        nav.setObjectName("globalNav")
+        row = QHBoxLayout(nav)
+        row.setContentsMargins(24, 0, 20, 0)
+        row.setSpacing(2)
+
+        mark = QLabel()
+        mark.setObjectName("appMark")
+        mark.setFixedSize(34, 34)
+        mark.setPixmap(branding.logo_pixmap(34))
+        row.addWidget(mark)
+        row.addSpacing(10)
+        brand = QLabel("KotoBridge")
+        brand.setObjectName("brandTitle")
+        row.addWidget(brand)
+        row.addSpacing(26)
+
+        def tab(text: str, object_name: str, slot=None) -> QPushButton:
+            button = QPushButton(text)
+            button.setObjectName(object_name)
+            button.setFlat(True)
+            if slot is not None:
+                button.setCursor(Qt.CursorShape.PointingHandCursor)
+                button.clicked.connect(slot)
+            row.addWidget(button)
+            return button
+
+        if editor:
+            tab("Projects", "navButton", self._show_projects_page)
+            tab("Editor", "navCurrent")
+        else:
+            tab("Projects", "navCurrent")
+        tab("Settings", "navButton", self.open_settings_dialog)
+        tab("About", "navButton", self.show_about)
+        row.addStretch()
+
+        if editor:
+            self.glossary_button = tab("Glossary", "navButton", self.edit_glossary)
+            self.import_file_button = tab("Import strings", "navButton", self.import_strings_file)
+            row.addSpacing(6)
+            save_button = QPushButton("Save")
+            save_button.setObjectName("navAccent")
+            save_button.setCursor(Qt.CursorShape.PointingHandCursor)
+            save_button.clicked.connect(self.save_project)
+            row.addWidget(save_button)
+            row.addSpacing(8)
+
+        theme_button = QPushButton()
+        theme_button.setObjectName("iconButton")
+        theme_button.setFixedSize(38, 38)
+        theme_button.setIconSize(QSize(19, 19))
+        theme_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        theme_button.clicked.connect(self.cycle_theme)
+        row.addWidget(theme_button)
+        self._theme_buttons.append(theme_button)
+        if not editor:
+            self.theme_button = theme_button
+        nav.setFixedHeight(62)
+        return nav
+
     def _build_projects_page(self):
         self.projects_page = QWidget()
         self.projects_page.setObjectName("projectsPage")
         page = QVBoxLayout(self.projects_page)
         page.setContentsMargins(0, 0, 0, 0)
         page.setSpacing(0)
+        page.addWidget(self._build_nav(editor=False))
 
-        title_bar = QFrame()
-        title_bar.setObjectName("appTitleBar")
-        title_layout = QHBoxLayout(title_bar)
-        title_layout.setContentsMargins(12, 0, 12, 0)
-        title = QLabel("KotoBridge")
-        title.setObjectName("appTitle")
-        title_layout.addWidget(title)
-        title_bar.setFixedHeight(27)
-        page.addWidget(title_bar)
-
-        nav = QFrame()
-        nav.setObjectName("globalNav")
-        nav_layout = QHBoxLayout(nav)
-        nav_layout.setContentsMargins(24, 0, 24, 0)
-        nav_layout.setSpacing(7)
-
-        mark = QLabel("")
-        mark.setObjectName("appMark")
-        mark.setFixedSize(34, 34)
-        mark.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        nav_layout.addWidget(mark)
-
-        projects_nav = QPushButton("Translation Projects")
-        projects_nav.setObjectName("navCurrent")
-        projects_nav.setFlat(True)
-        nav_layout.addWidget(projects_nav)
-
-        settings_nav = QPushButton("Settings")
-        settings_nav.setObjectName("navButton")
-        settings_nav.clicked.connect(self.open_settings_dialog)
-        nav_layout.addWidget(settings_nav)
-
-        about_nav = QPushButton("About")
-        about_nav.setObjectName("navButton")
-        about_nav.clicked.connect(self.show_about)
-        nav_layout.addWidget(about_nav)
-
-        nav_layout.addStretch()
-        self.theme_button = QPushButton("Theme")
-        self.theme_button.setObjectName("navButton")
-        self.theme_button.setToolTip("Switch light / dark / system theme (Ctrl+Shift+D)")
-        self.theme_button.clicked.connect(self.cycle_theme)
-        nav_layout.addWidget(self.theme_button)
-        free_label = QLabel("FREE")
-        free_label.setObjectName("freePill")
-        nav_layout.addWidget(free_label)
-        nav.setFixedHeight(62)
-        page.addWidget(nav)
-
-        content = QWidget()
-        content_layout = QVBoxLayout(content)
-        content_layout.setContentsMargins(30, 28, 30, 24)
-        content_layout.setSpacing(18)
+        body = QWidget()
+        body.setObjectName("pageBody")
+        body_layout = QVBoxLayout(body)
+        body_layout.setContentsMargins(40, 32, 40, 18)
+        body_layout.setSpacing(22)
 
         heading_row = QHBoxLayout()
+        heading_row.setSpacing(10)
         heading_stack = QVBoxLayout()
-        heading_stack.setSpacing(3)
+        heading_stack.setSpacing(4)
         heading = QLabel("Projects")
         heading.setObjectName("pageHeading")
-        subtitle = QLabel(
-            "Each project translates one game, from Japanese or any other source language, on any supported engine."
-        )
+        subtitle = QLabel("Each project translates one game, on any supported engine.")
         subtitle.setObjectName("pageSubtitle")
-        subtitle.setWordWrap(True)
         heading_stack.addWidget(heading)
         heading_stack.addWidget(subtitle)
         heading_row.addLayout(heading_stack)
         heading_row.addStretch()
 
-        self.import_patch_home_button = QPushButton("Import patch")
-        self.import_patch_home_button.setObjectName("secondaryButton")
-        self.import_patch_home_button.clicked.connect(self.import_patch)
-        heading_row.addWidget(self.import_patch_home_button)
+        open_existing = QPushButton("Open project…")
+        open_existing.setObjectName("secondaryButton")
+        open_existing.clicked.connect(self.open_project)
+        heading_row.addWidget(open_existing)
 
-        self.archive_inspector_home_button = QPushButton("Inspect archives")
-        self.archive_inspector_home_button.setObjectName("secondaryButton")
-        self.archive_inspector_home_button.clicked.connect(self.inspect_archives_dialog)
-        heading_row.addWidget(self.archive_inspector_home_button)
-
-        self.queue_home_button = QPushButton("Queue")
-        self.queue_home_button.setObjectName("secondaryButton")
-        self.queue_home_button.clicked.connect(self.open_translation_queue)
-        heading_row.addWidget(self.queue_home_button)
+        tools = QPushButton("Tools")
+        tools.setObjectName("secondaryButton")
+        tools_menu = QMenu(tools)
+        tools_menu.addAction("Import patch…", self.import_patch)
+        tools_menu.addAction("Inspect archives…", self.inspect_archives_dialog)
+        tools_menu.addAction("Translation queue", self.open_translation_queue)
+        tools.setMenu(tools_menu)
+        heading_row.addWidget(tools)
 
         self.new_project_home_button = QPushButton("+  New project")
         self.new_project_home_button.setObjectName("primaryButton")
+        self.new_project_home_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.new_project_home_button.clicked.connect(self.new_project_dialog)
         heading_row.addWidget(self.new_project_home_button)
-        content_layout.addLayout(heading_row)
+        body_layout.addLayout(heading_row)
 
-        recent = QFrame()
-        recent.setObjectName("recentPanel")
-        recent_layout = QVBoxLayout(recent)
-        recent_layout.setContentsMargins(16, 14, 16, 16)
-        recent_layout.setSpacing(10)
-
+        # Saved projects (shown only when there are some).
+        self.recent_panel = QFrame()
+        self.recent_panel.setObjectName("recentPanel")
+        recent_layout = QVBoxLayout(self.recent_panel)
+        recent_layout.setContentsMargins(18, 16, 18, 18)
+        recent_layout.setSpacing(12)
         recent_header = QHBoxLayout()
         recent_title = QLabel("Saved projects")
         recent_title.setObjectName("sectionTitle")
         recent_header.addWidget(recent_title)
-        recent_header.addStretch()
-
         self.recent_count = QLabel("0 saved")
-        self.recent_count.setObjectName("muted")
+        self.recent_count.setObjectName("countPill")
         recent_header.addWidget(self.recent_count)
-
-        open_existing = QPushButton("Open project…")
-        open_existing.setObjectName("textButton")
-        open_existing.clicked.connect(self.open_project)
-        recent_header.addWidget(open_existing)
+        recent_header.addStretch()
+        recent_hint = QLabel("Double-click to open")
+        recent_hint.setObjectName("muted")
+        recent_header.addWidget(recent_hint)
         recent_layout.addLayout(recent_header)
 
         self.recent_projects = QListWidget()
         self.recent_projects.setObjectName("recentProjects")
-        self.recent_projects.setSpacing(5)
+        self.recent_projects.setSpacing(6)
         self.recent_projects.setWordWrap(True)
+        self._project_delegate = ProjectItemDelegate(self.recent_projects)
+        self.recent_projects.setItemDelegate(self._project_delegate)
         self.recent_projects.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.recent_projects.itemDoubleClicked.connect(self._open_recent_project)
         recent_layout.addWidget(self.recent_projects, 1)
+        body_layout.addWidget(self.recent_panel, 100)
 
-        self.no_projects_label = QLabel(
-            "No projects yet. Click New project to translate your first game."
+        # Empty state: explains the workflow instead of showing a blank box.
+        self.no_projects_label = QFrame()
+        self.no_projects_label.setObjectName("emptyCard")
+        empty = QVBoxLayout(self.no_projects_label)
+        empty.setContentsMargins(40, 44, 40, 44)
+        empty.setSpacing(12)
+        empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        art = QLabel()
+        art.setPixmap(branding.logo_pixmap(76))
+        art.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        empty.addWidget(art)
+        empty.addSpacing(6)
+        empty_title = QLabel("Translate your first game")
+        empty_title.setObjectName("emptyTitle")
+        empty_title.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        empty.addWidget(empty_title)
+        empty_body = QLabel(
+            "Pick a game folder. KotoBridge detects the engine, extracts the text, and builds a patch "
+            "you can drop straight back into the game. Your original files are never modified."
         )
-        self.no_projects_label.setObjectName("emptyState")
-        self.no_projects_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.no_projects_label.setWordWrap(True)
-        recent_layout.addWidget(self.no_projects_label, 1)
+        empty_body.setObjectName("emptyBody")
+        empty_body.setWordWrap(True)
+        empty_body.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        empty_body.setFixedWidth(540)
+        empty_body.setMinimumHeight(68)
+        empty.addWidget(empty_body, 0, Qt.AlignmentFlag.AlignCenter)
+        steps = QHBoxLayout()
+        steps.setSpacing(8)
+        steps.addStretch()
+        for number, text in enumerate(("Choose game folder", "Translate", "Export patch"), 1):
+            if number > 1:
+                arrow = QLabel("›")
+                arrow.setObjectName("muted")
+                steps.addWidget(arrow)
+            chip = QLabel(f"{number}   {text}")
+            chip.setObjectName("stepChip")
+            steps.addWidget(chip)
+        steps.addStretch()
+        empty.addSpacing(4)
+        empty.addLayout(steps)
+        empty.addSpacing(10)
+        cta = QPushButton("+  New project")
+        cta.setObjectName("primaryButton")
+        cta.setCursor(Qt.CursorShape.PointingHandCursor)
+        cta.setMinimumWidth(170)
+        cta.clicked.connect(self.new_project_dialog)
+        empty.addWidget(cta, 0, Qt.AlignmentFlag.AlignCenter)
+        body_layout.addWidget(self.no_projects_label, 0)
+        body_layout.addStretch(1)
 
-        content_layout.addWidget(recent, 1)
-        page.addWidget(content, 1)
+        page.addWidget(body, 1)
 
-        footer = QLabel("KotoBridge  ·  Built-in game parsers  ·  Local project files")
+        footer = QLabel("KotoBridge  ·  Built-in game parsers  ·  Everything stays on this PC")
         footer.setObjectName("footerText")
-        footer.setContentsMargins(30, 0, 30, 12)
+        footer.setContentsMargins(40, 0, 40, 14)
         page.addWidget(footer)
 
     def _build_editor_page(self):
@@ -347,42 +438,7 @@ class MainWindow(QMainWindow):
         page.setContentsMargins(0, 0, 0, 0)
         page.setSpacing(0)
 
-        # Compact navigation, matching the clean, document-first layout of RuneTranslate.
-        nav = QFrame()
-        nav.setObjectName("globalNav")
-        nav_layout = QHBoxLayout(nav)
-        nav_layout.setContentsMargins(18, 0, 18, 0)
-        nav_layout.setSpacing(11)
-        mark = QLabel("K")
-        mark.setObjectName("appMark")
-        mark.setFixedSize(29, 29)
-        mark.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        nav_layout.addWidget(mark)
-        brand = QLabel("KotoBridge")
-        brand.setObjectName("brandTitle")
-        nav_layout.addWidget(brand)
-        nav_layout.addSpacing(15)
-
-        projects_link = QPushButton("Translation Projects")
-        projects_link.setObjectName("navButton")
-        projects_link.clicked.connect(self._show_projects_page)
-        nav_layout.addWidget(projects_link)
-        nav_layout.addStretch()
-
-        self.glossary_button = QPushButton("Glossary")
-        self.glossary_button.setObjectName("navButton")
-        self.glossary_button.clicked.connect(self.edit_glossary)
-        nav_layout.addWidget(self.glossary_button)
-        self.import_file_button = QPushButton("Import strings")
-        self.import_file_button.setObjectName("navButton")
-        self.import_file_button.clicked.connect(self.import_strings_file)
-        nav_layout.addWidget(self.import_file_button)
-        save_nav = QPushButton("Save")
-        save_nav.setObjectName("navButton")
-        save_nav.clicked.connect(self.save_project)
-        nav_layout.addWidget(save_nav)
-        nav.setFixedHeight(48)
-        page.addWidget(nav)
+        page.addWidget(self._build_nav(editor=True))
 
         project_header = QFrame()
         project_header.setObjectName("projectHeader")
@@ -654,46 +710,80 @@ class MainWindow(QMainWindow):
 
     def _style(self):
         self._light_qss = ("""
-            QMainWindow, QWidget { background: #ffffff; color: #252630; font-family: "Segoe UI", "Arial"; font-size: 8.5pt; }
-            #projectsPage, #editorPage { background: #ffffff; }
-            #appTitleBar { background: #161616; border: 0; }
-            #appTitle { color: #ffffff; font-size: 8pt; font-weight: 600; }
-            #globalNav { background: #ffffff; border-bottom: 1px solid #e4e4e4; }
-            #appMark { background: transparent; color: transparent; border: 3px solid #5b4bff; border-radius: 17px; }
-            #brandTitle { color: #282832; font-size: 10pt; font-weight: 750; }
-            #navCurrent { color: #27272d; background: #f3f3f3; border: 0; border-radius: 8px; padding: 8px 13px; font-size: 8.5pt; font-weight: 600; }
-            #navButton { background: transparent; border: 0; color: #6b6b6b; padding: 8px 13px; font-weight: 500; }
-            #navButton:hover { color: #262631; background: #f5f5f5; }
-            #freePill { color: #282832; background: #ffffff; border: 1px solid #e4e4e4; border-radius: 12px; padding: 4px 12px; font-size: 7.5pt; font-weight: 700; }
-            #pageHeading { color: #242430; font-size: 18pt; font-weight: 650; }
-            #pageSubtitle { color: #777777; font-size: 9pt; }
+            QMainWindow, QWidget { background: #ffffff; color: #252630; font-family: "Segoe UI Variable Text", "Segoe UI", "Arial"; font-size: 9.5pt; }
+            QLabel { background: transparent; }
+            #editorPage { background: #ffffff; }
+            #projectsPage, #pageBody { background: #f5f6fb; }
+            #globalNav { background: #ffffff; border-bottom: 1px solid #e5e7ef; }
+            #appMark { background: transparent; border: 0; }
+            #brandTitle { color: #1f2030; font-size: 11.5pt; font-weight: 700; letter-spacing: 0.3px; }
+            #navCurrent { color: #5b58d6; background: transparent; border: 0; border-bottom: 2px solid #5b58d6; border-radius: 0; padding: 21px 12px 19px; font-weight: 650; }
+            #navButton { background: transparent; border: 0; border-bottom: 2px solid transparent; border-radius: 0; color: #7b8094; padding: 21px 12px 19px; font-weight: 550; }
+            #navButton:hover { color: #252630; background: transparent; border-bottom: 2px solid #d6d9e6; }
+            #navAccent { background: #5b58d6; color: #ffffff; border: 0; border-radius: 9px; padding: 8px 18px; font-weight: 650; }
+            #navAccent:hover { background: #4a47c4; }
+            #iconButton { background: transparent; border: 1px solid transparent; border-radius: 10px; padding: 0; }
+            #iconButton:hover { background: #f0f1f7; border-color: #e5e7ef; }
+            #pageHeading { color: #1f2030; font-size: 21pt; font-weight: 700; }
+            #pageSubtitle { color: #7b8094; font-size: 10pt; }
             #projectHeading { color: #292936; font-size: 12.5pt; font-weight: 700; }
-            #muted, #footerText { color: #858a97; }
+            #muted, #footerText { color: #7b8094; }
             #footerText { font-size: 7.5pt; }
             #sectionTitle { color: #30303d; font-size: 9.5pt; font-weight: 700; }
             #sectionHeading { color: #8a8d98; font-size: 7.5pt; font-weight: 750; letter-spacing: 1px; }
-            #recentPanel { background: #ffffff; border: 1px solid #e7e8ee; border-radius: 7px; }
+            #recentPanel { background: #ffffff; border: 1px solid #e5e7ef; border-radius: 14px; }
+            #countPill { color: #5b58d6; background: #efeefe; border-radius: 9px; padding: 2px 9px; font-size: 8pt; font-weight: 650; }
             #recentProjects { background: transparent; border: 0; outline: 0; color: #2c2d37; }
-            #recentProjects::item { background: #ffffff; border: 1px solid #e8e9ee; border-radius: 5px; padding: 12px 13px; margin: 2px 1px; }
-            #recentProjects::item:hover { border-color: #c7c7e8; background: #fafaff; }
-            #recentProjects::item:selected { border-color: #aaa8ee; background: #f4f3ff; color: #33318d; }
-            #emptyState { color: #777777; background: #ffffff; border: 1px solid #e4e4e4; border-radius: 9px; padding: 44px 24px; min-height: 150px; }
+            #recentProjects::item { background: #ffffff; border: 1px solid #e5e7ef; border-radius: 10px; padding: 14px 16px; margin: 1px 0; }
+            #recentProjects::item:hover { border-color: #d6d9e6; background: #f5f6fb; }
+            #recentProjects::item:selected { border-color: #8c88e8; background: #efeefe; color: #3a37a8; }
+            #emptyCard { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #ffffff, stop:1 #f3f2ff); border: 1px solid #e5e7ef; border-radius: 18px; }
+            #emptyTitle { color: #1f2030; font-size: 17pt; font-weight: 700; background: transparent; }
+            #emptyBody { color: #6b7086; font-size: 10pt; background: transparent; }
+            #stepChip { color: #4a47c4; background: #efeefe; border-radius: 13px; padding: 7px 14px; font-size: 9pt; font-weight: 600; }
             #projectHeader, #toolbarPanel, #tabBar, #progressStrip { background: #ffffff; border-bottom: 1px solid #e9eaf0; }
             #engineBadge { color: #3b8b72; background: #e9f8f2; border: 1px solid #c9ecdf; border-radius: 10px; padding: 4px 9px; font-size: 8pt; font-weight: 650; }
             #activeTab { color: #514fd1; font-weight: 700; padding: 9px 4px 7px; border-bottom: 2px solid #5b58d6; }
             #fieldLabel { color: #747987; font-size: 7.5pt; font-weight: 600; }
-            QPushButton { background: #ffffff; color: #424451; border: 1px solid #e0e1e8; border-radius: 8px; padding: 8px 13px; min-height: 18px; font-weight: 550; }
-            QPushButton:hover { background: #f8f8fb; border-color: #c9cad5; }
+            QPushButton { background: #ffffff; color: #3a3d4f; border: 1px solid #e5e7ef; border-radius: 10px; padding: 9px 16px; min-height: 18px; font-weight: 550; }
+            QPushButton:hover { background: #f5f6fb; border-color: #d6d9e6; }
             QPushButton:pressed { background: #efeff5; }
             QPushButton:disabled { color: #b4b5bf; background: #f6f6f8; border-color: #ededf1; }
-            #primaryButton { background: #292934; color: #ffffff; border: 1px solid #292934; padding: 7px 12px; font-weight: 650; }
-            #primaryButton:hover { background: #424250; border-color: #424250; }
-            #secondaryButton, #toolbarButton, #textButton { background: #ffffff; color: #424451; }
+            #primaryButton { background: #5b58d6; color: #ffffff; border: 1px solid #5b58d6; padding: 9px 18px; font-weight: 650; }
+            #primaryButton:hover { background: #4a47c4; border-color: #4a47c4; }
+            #secondaryButton, #toolbarButton, #textButton { background: #ffffff; color: #3a3d4f; }
+            QPushButton::menu-indicator { image: none; width: 0; }
             #textButton { border: 0; background: transparent; color: #777777; padding: 5px 8px; }
             #textButton:hover { color: #292934; background: #f5f5f5; }
-            #dialogHeading { color: #242430; font-size: 14pt; font-weight: 650; }
-            #dialogLabel { color: #666666; font-size: 9pt; margin-top: 6px; }
-            #dialogNote { color: #777777; font-size: 8.5pt; }
+            #dialogHeading { color: #1f2030; font-size: 17pt; font-weight: 700; }
+            #dialogLabel { color: #7b8094; font-size: 8.5pt; font-weight: 600; margin-top: 2px; }
+            #dialogNote { color: #7b8094; font-size: 9pt; }
+            #settingsDialog { background: #f5f6fb; }
+            #settingsCard { background: #ffffff; border: 1px solid #e5e7ef; border-radius: 14px; }
+            #cardTitle { color: #1f2030; font-size: 10.5pt; font-weight: 700; }
+            #arrowLabel { color: #7b8094; font-size: 13pt; }
+            #settingsSide { background: #ffffff; border-right: 1px solid #e5e7ef; }
+            #settingsPage, #transparentBox { background: transparent; }
+            #settingsCaption { color: #8a8d98; font-size: 7.5pt; font-weight: 750; letter-spacing: 1px; background: transparent; padding-left: 8px; }
+            #settingsNav { background: transparent; border: 0; outline: 0; }
+            #settingsNav::item { padding: 10px 12px; border-radius: 9px; color: #5a5e72; margin: 1px 0; }
+            #settingsNav::item:hover { background: #f5f6fb; color: #252630; }
+            #settingsNav::item:selected { background: #f0f1f7; color: #1f2030; font-weight: 650; }
+            #providerList { background: transparent; border: 0; outline: 0; }
+            #providerList::item { border-radius: 10px; margin: 1px 0; }
+            #providerList::item:hover { background: #f5f6fb; }
+            #providerList::item:selected { background: #f0f1f7; }
+            #providerBadge { background: #efeefe; color: #4a47c4; border-radius: 9px; font-weight: 700; font-size: 10.5pt; }
+            #detailTitle { color: #1f2030; font-size: 13pt; font-weight: 700; }
+            #statusPill { border-radius: 10px; padding: 2px 10px; font-size: 8pt; font-weight: 650; }
+            #statusPill[state="ok"] { color: #3b8b72; background: #e9f8f2; border: 1px solid #c9ecdf; }
+            #statusPill[state="warn"] { color: #b45309; background: #fff4e5; border: 1px solid #fde1b8; }
+            #statusPill[state="off"] { color: #7b8094; background: #f0f1f7; border: 1px solid #e5e7ef; }
+            #testResult { color: #7b8094; font-size: 9pt; }
+            #testResult[state="ok"] { color: #3b8b72; }
+            #testResult[state="warn"] { color: #b45309; }
+            #themeChoice { font-weight: 600; }
+            #themeChoice:checked { border: 1px solid #8c88e8; background: #efeefe; color: #3a37a8; }
             #closeButton { border: 0; background: transparent; color: #777777; font-size: 12pt; padding: 4px 8px; }
             #toolbarButton { padding: 6px 10px; }
             #secondaryButton:hover, #toolbarButton:hover { background: #f7f7fa; }
@@ -702,8 +792,11 @@ class MainWindow(QMainWindow):
             #filterButton:checked { color: #5553ce; background: #f0efff; border-color: #e4e3ff; }
             #textToolButton { border: 0; background: transparent; color: #777b88; padding: 4px 6px; min-height: 14px; font-size: 7.7pt; }
             #textToolButton:hover { color: #514fd1; background: #f5f4ff; }
-            QComboBox, QLineEdit { background: #ffffff; color: #30313c; border: 1px solid #e0e1e8; border-radius: 5px; padding: 5px 7px; min-height: 18px; }
-            QComboBox:hover, QLineEdit:focus { border-color: #aaa9d9; }
+            QComboBox, QLineEdit { background: #ffffff; color: #30313c; border: 1px solid #d6d9e6; border-radius: 9px; padding: 7px 10px; min-height: 20px; }
+            QComboBox { padding-right: 30px; }
+            QComboBox::drop-down { border: 0; width: 28px; }
+            QComboBox::down-arrow { image: url(%CHEVRON%); width: 12px; height: 12px; }
+            QComboBox:hover, QLineEdit:focus { border-color: #8c88e8; }
             QComboBox QAbstractItemView { background: #ffffff; color: #30313c; selection-background-color: #eeedff; selection-color: #313087; }
             #filePanel { background: #ffffff; border-right: 1px solid #e6e7ed; }
             #fileTree { background: #ffffff; color: #3a3b47; border: 0; outline: 0; padding: 2px 5px 8px; }
@@ -725,6 +818,10 @@ class MainWindow(QMainWindow):
             QMenu::item { padding: 7px 22px 7px 12px; border-radius: 4px; }
             QMenu::item:selected { background: #f0efff; color: #403eb5; }
         """)
+        try:
+            self._chevrons = branding.write_chevrons(APP_DIR / "cache")
+        except Exception:  # cosmetic only
+            self._chevrons = {"light": "", "dark": ""}
         self._apply_theme()
 
     # ---- theme -------------------------------------------------------------
@@ -760,10 +857,18 @@ class MainWindow(QMainWindow):
 
     def _apply_theme(self):
         self._dark = self._is_dark()
-        self.setStyleSheet(theme.build_stylesheet(self._light_qss, self._dark))
+        chevron = self._chevrons["dark" if self._dark else "light"] if getattr(self, "_chevrons", None) else ""
+        self.setStyleSheet(theme.build_stylesheet(self._light_qss.replace("%CHEVRON%", chevron), self._dark))
         mode = self._ui_settings.get("theme", "system")
-        if hasattr(self, "theme_button"):
-            self.theme_button.setText(self._THEME_LABELS.get(mode, "Theme"))
+        if hasattr(self, "_project_delegate"):
+            self._project_delegate.title_color = QColor(self._c("#1f2030"))
+            self._project_delegate.detail_color = QColor(self._c("#7b8094"))
+            self._project_delegate.selected_color = QColor(self._c("#3a37a8"))
+            self.recent_projects.viewport().update()
+        glyph = "#aab0c8" if self._dark else "#575b70"
+        for button in getattr(self, "_theme_buttons", []):
+            button.setIcon(branding.theme_icon(mode if mode in ("light", "dark") else "system", glyph))
+            button.setToolTip(f"{self._THEME_LABELS.get(mode, 'Theme')}  ·  click to change (Ctrl+Shift+D)")
         if getattr(self, "project", None) is not None and hasattr(self, "table"):
             self._refresh_table()
 
@@ -1699,75 +1804,11 @@ class MainWindow(QMainWindow):
         dialog.exec()
 
     def open_settings_dialog(self):
-        dialog = QDialog(self)
-        dialog.setWindowTitle("KotoBridge settings")
-        dialog.setMinimumWidth(450)
-        layout = QVBoxLayout(dialog)
-        layout.setContentsMargins(22, 20, 22, 18)
-        layout.setSpacing(10)
+        from kotobridge.settings_dialog import SettingsDialog
 
-        heading = QLabel("Settings")
-        heading.setObjectName("dialogHeading")
-        layout.addWidget(heading)
-
-        provider_label = QLabel("Translation provider")
-        provider_label.setObjectName("dialogLabel")
-        layout.addWidget(provider_label)
-        provider_combo = QComboBox()
-        provider_combo.addItem("DeepL API", "deepl")
-        provider_combo.addItem("Argos · offline", "argos")
-        self._set_combo_data(provider_combo, self.provider.currentData())
-        layout.addWidget(provider_combo)
-
-        language_row = QHBoxLayout()
-        source_column = QVBoxLayout()
-        source_label = QLabel("Source language")
-        source_label.setObjectName("dialogLabel")
-        source_combo = QComboBox()
-        for label, code in (("Japanese", "JA"), ("Chinese", "ZH"), ("Korean", "KO"), ("English", "EN"), ("Auto detect", "auto")):
-            source_combo.addItem(label, code)
-        self._set_combo_data(source_combo, self.source_language.currentData())
-        source_column.addWidget(source_label)
-        source_column.addWidget(source_combo)
-        target_column = QVBoxLayout()
-        target_label = QLabel("Target language")
-        target_label.setObjectName("dialogLabel")
-        target_combo = QComboBox()
-        for label, code in (("English", "EN-US"), ("Japanese", "JA"), ("Chinese", "ZH"), ("Korean", "KO"), ("Spanish", "ES"), ("French", "FR"), ("German", "DE")):
-            target_combo.addItem(label, code)
-        self._set_combo_data(target_combo, self.target_language.currentData())
-        target_column.addWidget(target_label)
-        target_column.addWidget(target_combo)
-        language_row.addLayout(source_column, 1)
-        language_row.addLayout(target_column, 1)
-        layout.addLayout(language_row)
-
-        note = QLabel("DeepL keys are stored in your system credential store. Provider and language choices apply to this app session and the active project.")
-        note.setObjectName("dialogNote")
-        note.setWordWrap(True)
-        layout.addWidget(note)
-
-        buttons = QHBoxLayout()
-        import_strings_button = QPushButton("Import CSV/JSON strings…")
-        import_strings_button.setObjectName("textButton")
-        import_strings_button.clicked.connect(lambda: (dialog.accept(), self.import_strings_file()))
-        buttons.addWidget(import_strings_button)
-        buttons.addStretch()
-        cancel = QPushButton("Cancel")
-        cancel.setObjectName("secondaryButton")
-        cancel.clicked.connect(dialog.reject)
-        buttons.addWidget(cancel)
-        save = QPushButton("Save settings")
-        save.setObjectName("primaryButton")
-        save.clicked.connect(dialog.accept)
-        buttons.addWidget(save)
-        layout.addLayout(buttons)
-
-        if dialog.exec() == QDialog.DialogCode.Accepted:
-            self._set_combo_data(self.provider, provider_combo.currentData())
-            self._set_combo_data(self.source_language, source_combo.currentData())
-            self._set_combo_data(self.target_language, target_combo.currentData())
-            self._project_languages_changed()
+        dialog = SettingsDialog(self, run_in_background, APP_DIR)
+        dialog.exec()
+        self._project_languages_changed()
 
     def show_about(self):
         QMessageBox.about(
@@ -1817,14 +1858,14 @@ class MainWindow(QMainWindow):
                 name = path.stem.replace(".kotobridge", "")
                 detail = "Project could not be read"
                 tooltip = str(exc)
-            item = QListWidgetItem(f"{name or 'Translation project'}  ·  {detail}")
+            item = QListWidgetItem(f"{name or 'Translation project'}\n{detail}")
             item.setToolTip(tooltip)
             item.setData(Qt.ItemDataRole.UserRole, str(path))
             self.recent_projects.addItem(item)
         count = len(paths)
         self.recent_count.setText(f"{count:,} saved")
         self.no_projects_label.setVisible(count == 0)
-        self.recent_projects.setVisible(count > 0)
+        self.recent_panel.setVisible(count > 0)
 
     def _open_recent_project(self, item):
         path_value = item.data(Qt.ItemDataRole.UserRole)
@@ -2606,6 +2647,7 @@ class MainWindow(QMainWindow):
 def launch():
     app = QApplication(sys.argv)
     app.setApplicationName("KotoBridge")
+    app.setWindowIcon(branding.app_icon())
     window = MainWindow()
     window.show()
     sys.exit(app.exec())
