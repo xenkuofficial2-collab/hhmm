@@ -29,6 +29,9 @@ namespace KotoBridge.EngineCore.Malie.MseLib
         public Dictionary<uint,BaseCommand> CommandsTable { get; private set; }
         public List<LineItem> Strings { get; private set; }
         public List<string> Disasm { get; private set; }
+        // Bytes after the end of the dialogue-string payload (alignment/padding in some
+        // editions). Kept verbatim so a rebuilt EXEC round-trips byte-for-byte.
+        public byte[] Trailer { get; private set; } = Array.Empty<byte>();
         public VMParser(byte[] data)
         {
             using (var reader = new BinaryReader(new MemoryStream(data)))
@@ -736,6 +739,13 @@ namespace KotoBridge.EngineCore.Malie.MseLib
                     throw new InvalidDataException("A Malie dialogue string range is invalid.");
             }
             Strings = new List<LineItem>();
+            long payloadEnd = startOffset + tableLength;
+            long total = reader.BaseStream.Length;
+            if (payloadEnd < total)
+            {
+                reader.BaseStream.Position = payloadEnd;
+                Trailer = reader.ReadBytes((int)(total - payloadEnd));
+            }
 
             for (int i = 0; i < count; i++)
             {

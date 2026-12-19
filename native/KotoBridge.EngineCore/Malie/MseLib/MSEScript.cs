@@ -18,6 +18,7 @@ namespace KotoBridge.EngineCore.Malie.MseLib
     public class MSEScript
     {
         private uint Magic { get; set; }
+        private byte[] Trailer { get; set; } = Array.Empty<byte>();
         public List<StringItem> DataStrings { get; set; }
         public List<VarItem> Vars { get; private set; }
         public List<FunctionItem> Functions { get; private set; }
@@ -34,6 +35,7 @@ namespace KotoBridge.EngineCore.Malie.MseLib
 
             var parser = new VMParser(data);
             Magic = parser.Magic;
+            Trailer = parser.Trailer;
             Vars = parser.Vars;
             Functions = parser.Functions;
             Labels = parser.Labels;
@@ -186,6 +188,8 @@ namespace KotoBridge.EngineCore.Malie.MseLib
                 WriteDataStrings(writer,dataLength);
                 WriteCode(writer,codeLength);
                 WriteStrings(writer);
+                if (Trailer.Length > 0)
+                    writer.Write(Trailer);
                 return stream.ToArray();
             }
         }
