@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 using KotoBridge.EngineCore.Malie.MseLib;
 using KotoBridge.EngineCore.Malie.MseLib.classes;
 
@@ -91,6 +92,33 @@ internal static class MalieVmProtocol
                 "data", index, sourceText, string.Empty, context, tag));
         }
 
+        // UI text that lives inside script tags rather than in its own string:
+        //   <chapter name='...'>   chapter titles (save/chapter menus)
+        //   <char ... wb-name='...'>   speaker nameplates
+        //   <SELECT SRC=.. TEXT='...'>   choice text
+        for (int index = 0; index < script.DataStrings.Count; index++)
+        {
+            StringItem item = script.DataStrings[index];
+            string text = item.Text ?? string.Empty;
+            string? attribute = AttributeFor(item.Tag);
+            if (attribute is null || !text.StartsWith('<'))
+                continue;
+            Match match = AttributeRegex(attribute).Match(text);
+            if (!match.Success)
+                continue;
+            string value = match.Groups["value"].Value;
+            if (string.IsNullOrWhiteSpace(value) || !value.Any(ch => ch > 127))
+                continue;
+            string role = attribute switch
+            {
+                "name" => "Malie chapter title",
+                "wb-name" => "Malie character nameplate",
+                _ => "Malie choice text"
+            };
+            rows.Add(new MalieTranslationRow(
+                "data", index, value, string.Empty, role, "attr:" + attribute));
+        }
+
         if (rows.Count == 0)
             throw new InvalidDataException(
                 "This EXEC parsed and round-tripped, but no dialogue, character-name, or choice strings were identified.");
@@ -112,6 +140,7 @@ internal static class MalieVmProtocol
             rows = rows.Count,
             dialogue = rows.Count(row => row.Kind == "dialogue"),
             names_and_choices = rows.Count(row => row.Kind == "data"),
+            ui_attributes = rows.Count(row => row.Tag != null && row.Tag.StartsWith("attr:")),
             source_bytes = original.Length,
             source_sha256 = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(original)).ToLowerInvariant()
         });
@@ -142,7 +171,8 @@ internal static class MalieVmProtocol
             if (string.IsNullOrWhiteSpace(row.Target))
                 continue;
 
-            string key = row.Kind + ":" + row.Index.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            string key = row.Kind + ":" + row.Index.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                + ":" + (row.Tag ?? string.Empty);
             if (!seen.Add(key))
                 throw new InvalidDataException($"A duplicate Malie translation row was supplied: {key}.");
 
@@ -161,6 +191,22 @@ internal static class MalieVmProtocol
                     if (row.Index >= script.DataStrings.Count)
                         throw new InvalidDataException($"Malie data-string index is outside the source table: {row.Index}.");
                     StringItem data = script.DataStrings[row.Index];
+                    if (row.Tag is not null && row.Tag.StartsWith("attr:", StringComparison.Ordinal))
+                    {
+                        string attribute = row.Tag.Substring(5);
+                        if (!string.Equals(AttributeFor(data.Tag), attribute, StringComparison.Ordinal))
+                            throw new InvalidDataException($"Malie tag-attribute role changed since extraction at row {row.Index}.");
+                        Match attributeMatch = AttributeRegex(attribute).Match(data.Text ?? string.Empty);
+                        if (!attributeMatch.Success || !string.Equals(attributeMatch.Groups["value"].Value, row.Source, StringComparison.Ordinal))
+                            throw new InvalidDataException($"Malie tag attribute changed since extraction at row {row.Index}.");
+                        Group valueGroup = attributeMatch.Groups["value"];
+                        string safe = SanitizeAttributeValue(row.Target);
+                        if (safe.Length == 0)
+                            throw new InvalidDataException($"The translation for Malie tag attribute row {row.Index} is empty after removing characters that would break the tag.");
+                        string oldText = data.Text!;
+                        data.Text = oldText.Substring(0, valueGroup.Index) + safe + oldText.Substring(valueGroup.Index + valueGroup.Length);
+                        break;
+                    }
                     if (data.Tag is not (StringTag.Name or StringTag.Select))
                         throw new InvalidDataException($"Malie data-string row {row.Index} is not a translatable name or choice.");
                     if (!string.Equals(data.Tag.ToString(), row.Tag, StringComparison.Ordinal))
@@ -221,6 +267,24 @@ internal static class MalieVmProtocol
         });
         return 0;
     }
+
+    private static string? AttributeFor(StringTag tag) => tag switch
+    {
+        StringTag.Chapter => "name",
+        StringTag.None => "wb-name",
+        StringTag.Select => "TEXT",
+        _ => null
+    };
+
+    private static System.Text.RegularExpressions.Regex AttributeRegex(string attribute) =>
+        new(@"(?<![\w-])" + System.Text.RegularExpressions.Regex.Escape(attribute) + @"=(?<quote>['""])(?<value>.*?)\k<quote>",
+            System.Text.RegularExpressions.RegexOptions.Singleline | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    // A value sits between quotes inside a tag, so quotes and angle brackets (and line breaks)
+    // cannot appear in it. Typographic quotes keep an apostrophe readable.
+    private static string SanitizeAttributeValue(string value) =>
+        value.Replace('\'', '\u2019').Replace('"', '\u201D').Replace("<", "").Replace(">", "")
+             .Replace("\r", " ").Replace("\n", " ").Trim();
 
     private static List<MalieTranslationRow> ReadRows(string path)
     {

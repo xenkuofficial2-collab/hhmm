@@ -29,8 +29,10 @@ from kotobridge.engines.archive_inspector import load_source_inventory
 from kotobridge.garbro import inspect_archive as inspect_garbro_archive
 from kotobridge.garbro import extract_selected as extract_garbro_entries
 from kotobridge.patch_installer import apply_game_patch_zip as apply_installable_patch
-from kotobridge.providers import ArgosTranslator, DeepLTranslator
-from kotobridge.translation import TranslationService
+from kotobridge.providers import ArgosTranslator, DeepLTranslator, QuotaExceededError
+from kotobridge.cleaning import SKIP_REASONS, skip_reason
+from kotobridge.engines.pe_text import ExeTextError, extract_exe_text, is_exe_entry, write_translated_exe
+from kotobridge.translation import TranslationService, analyze_entries, estimate_characters
 
 APP_DIR = Path.home() / ".kotobridge"
 PROJECT_DIR = Path.home() / "Documents" / "KotoBridge Projects"
@@ -39,25 +41,38 @@ PROJECT_DIR = Path.home() / "Documents" / "KotoBridge Projects"
 class WorkerSignals(QObject):
     finished = Signal(object)
     failed = Signal(str)
+    quota = Signal(str)
     progress = Signal(int, int)
 
 
 class TranslationWorker(QRunnable):
-    def __init__(self, service: TranslationService, entries, source: str, target: str):
+    def __init__(self, service: TranslationService, entries, source: str, target: str,
+                 max_characters: int | None = None):
         super().__init__()
         self.service = service
         self.entries = entries
         self.source = source
         self.target = target
+        self.max_characters = max_characters
+        self._cancelled = False
         self.signals = WorkerSignals()
+
+    def cancel(self):
+        self._cancelled = True
 
     def run(self):
         try:
+            if hasattr(self.service.translator, "cancel_check"):
+                self.service.translator.cancel_check = lambda: self._cancelled
             result = self.service.translate_entries(
                 self.entries, self.source, self.target,
                 progress=lambda done, total: self.signals.progress.emit(done, total),
+                should_cancel=lambda: self._cancelled,
+                max_characters=self.max_characters,
             )
             self.signals.finished.emit(result)
+        except QuotaExceededError as exc:
+            self.signals.quota.emit(str(exc))
         except Exception as exc:
             self.signals.failed.emit(str(exc))
 
@@ -226,6 +241,14 @@ class MainWindow(QMainWindow):
         self._stats_timer.setInterval(350)
         self._stats_timer.timeout.connect(self._refresh_stats)
         self._tree_progress: dict[tuple, tuple] = {}
+        self._memory = None
+        self._service = None
+        self._live_timer = QTimer(self)
+        self._live_timer.setInterval(1200)
+        self._live_timer.timeout.connect(self._live_refresh)
+        self._autosave_timer = QTimer(self)
+        self._autosave_timer.setInterval(45_000)
+        self._autosave_timer.timeout.connect(self._save_project_quietly)
         self._theme_buttons: list[QPushButton] = []
         self.setWindowIcon(branding.app_icon())
         self._ui_settings = self._load_ui_settings()
@@ -495,20 +518,22 @@ class MainWindow(QMainWindow):
         self.provider.setMinimumWidth(125)
         self.provider.setMaximumWidth(155)
 
-        self.api_key = QLineEdit()
-        self.api_key.setPlaceholderText("DeepL API key")
+        # The key now lives in Settings > Providers. This hidden field only carries the value
+        # between the window and the settings dialog (it needs a parent or it would pop up as
+        # its own window).
+        self.api_key = QLineEdit(controls_card)
         self.api_key.setEchoMode(QLineEdit.EchoMode.Password)
-        self.api_key.setMinimumWidth(100)
-        self.api_key.setMaximumWidth(175)
+        self.api_key.hide()
         try:
             import keyring
             self.api_key.setText(keyring.get_password("KotoBridge", "deepl") or os.environ.get("DEEPL_AUTH_KEY", ""))
         except Exception:
             self.api_key.setText(os.environ.get("DEEPL_AUTH_KEY", ""))
 
-        self.save_key_button = QPushButton("Save key")
-        self.save_key_button.setObjectName("toolbarButton")
-        self.save_key_button.clicked.connect(self.save_api_key)
+        self.provider_status = QPushButton("DeepL")
+        self.provider_status.setObjectName("toolbarButton")
+        self.provider_status.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.provider_status.clicked.connect(self.open_settings_dialog)
 
         controls.addWidget(QLabel("From"))
         controls.addWidget(self.source_language)
@@ -516,8 +541,8 @@ class MainWindow(QMainWindow):
         controls.addWidget(self.target_language)
         controls.addSpacing(4)
         controls.addWidget(self.provider)
-        controls.addWidget(self.api_key, 1)
-        controls.addWidget(self.save_key_button)
+        controls.addWidget(self.provider_status)
+        controls.addStretch(1)
 
         self.translate_button = QPushButton("▶  Translate")
         self.translate_button.setObjectName("primaryButton")
@@ -552,10 +577,22 @@ class MainWindow(QMainWindow):
             ("Inspect archive formats…", self.inspect_archives_dialog),
             ("Browse archive contents…", self.browse_archive_contents_dialog),
             ("Edit glossary and style guide…", self.edit_glossary),
+            ("Add engine text from the game's .exe…", self.add_engine_text),
+            ("Export translated .exe copy…", self.export_engine_exe),
         ):
             action = QAction(label, self)
             action.triggered.connect(callback)
             self.more_menu.addAction(action)
+        self.more_menu.addSeparator()
+        self.smart_cleanup_action = QAction("Smart cleanup (skip IDs, furigana, already-translated text)", self)
+        self.smart_cleanup_action.setCheckable(True)
+        self.smart_cleanup_action.setChecked(True)
+        self.smart_cleanup_action.setToolTip(
+            "Never sends identifiers, symbol-only lines, text already in another language, or furigana readings to the translator.")
+        self.more_menu.addAction(self.smart_cleanup_action)
+        preview_action = QAction("Preview what will be sent…", self)
+        preview_action.triggered.connect(self.show_cleanup_report)
+        self.more_menu.addAction(preview_action)
         self.more_menu.addSeparator()
         diagnostics_action = QAction("About KotoBridge", self)
         diagnostics_action.triggered.connect(
@@ -804,7 +841,7 @@ class MainWindow(QMainWindow):
             #cardTitle { color: #1f2030; font-size: 10.5pt; font-weight: 700; }
             #arrowLabel { color: #7b8094; font-size: 13pt; }
             #settingsSide { background: #ffffff; border-right: 1px solid #e5e7ef; }
-            #settingsPage, #transparentBox { background: transparent; }
+            #settingsPage, #settingsStack, #transparentBox { background: transparent; border: none; }
             #settingsCaption { color: #8a8d98; font-size: 7.5pt; font-weight: 750; letter-spacing: 1px; background: transparent; padding-left: 8px; }
             #settingsNav { background: transparent; border: 0; outline: 0; }
             #settingsNav::item { padding: 10px 12px; border-radius: 9px; color: #5a5e72; margin: 1px 0; }
@@ -1860,6 +1897,7 @@ class MainWindow(QMainWindow):
 
         dialog = SettingsDialog(self, run_in_background, APP_DIR)
         dialog.exec()
+        self._update_provider_controls()
         self._project_languages_changed()
 
     def show_about(self):
@@ -1894,14 +1932,13 @@ class MainWindow(QMainWindow):
         self.recent_projects.clear()
         for path in paths:
             try:
-                saved = Project.load(path)
-                name = saved.project_name
-                pending = sum(not entry.target.strip() for entry in saved.entries)
+                info = Project.read_summary(path)
+                name = info.get("project_name", "")
                 detail = (
-                    f"{saved.engine_name}  ·  {saved.source_language} → {saved.target_language}  ·  "
-                    f"{pending:,} pending / {len(saved.entries):,} strings"
+                    f"{info.get('engine_name', '')}  ·  {info.get('source_language', 'JA')} → {info.get('target_language', 'EN-US')}  ·  "
+                    f"{int(info.get('pending', 0)):,} pending / {int(info.get('total', 0)):,} strings"
                 )
-                tooltip = str(saved.game_folder)
+                tooltip = str(info.get("game_folder", ""))
             except Exception as exc:
                 name = path.stem.replace(".kotobridge", "")
                 detail = "Project could not be read"
@@ -1933,8 +1970,13 @@ class MainWindow(QMainWindow):
         if not hasattr(self, "provider"):
             return
         use_deepl = self.provider.currentData() == "deepl"
-        self.api_key.setVisible(use_deepl)
-        self.save_key_button.setVisible(use_deepl)
+        if use_deepl:
+            has_key = bool(self.api_key.text().strip())
+            self.provider_status.setText("DeepL key ✓" if has_key else "Add DeepL key")
+            self.provider_status.setToolTip("Open Settings › Providers to add, change or test your DeepL key and see your remaining characters.")
+        else:
+            self.provider_status.setText("Offline")
+            self.provider_status.setToolTip("Argos runs on this PC. Open Settings › Providers to check that your language pair is installed.")
         self.provider.setToolTip(
             "DeepL API; usage is checked before Developer-key requests."
             if use_deepl else
@@ -1974,6 +2016,7 @@ class MainWindow(QMainWindow):
             self._show_editor_page()
             self.status.setText("Extracted safely · Original game files were not changed")
             self.save_project()
+            self._warn_existing_translation()
         except Exception as exc:
             try:
                 inspection = inspect_malie_game_folder(Path(folder))
@@ -2289,6 +2332,9 @@ class MainWindow(QMainWindow):
             str(self.source_language.currentData()), str(self.target_language.currentData()))
         self.table.selectionModel().blockSignals(False)
         self._entry_delegate.clear_cache()
+        # Games without speaker data used to waste 132px on a column of dashes.
+        has_speakers = any("Speaker: " in entry.context for entry in self.project.entries)
+        self.table.setColumnHidden(2, not has_speakers)
         self._refresh_file_tree()
         self._apply_filter()
         self._refresh_stats()
@@ -2610,6 +2656,12 @@ class MainWindow(QMainWindow):
         raise ValueError("Choose a supported translation provider.")
 
     def translate_missing(self):
+        # While a run is active this button is "Stop".
+        if self._worker is not None:
+            self._worker.cancel()
+            self.translate_button.setEnabled(False)
+            self.status.setText("Stopping after the current batch…")
+            return
         if not self.project:
             QMessageBox.information(self, "No project", "Open a supported game folder first.")
             return
@@ -2627,44 +2679,250 @@ class MainWindow(QMainWindow):
         except Exception as exc:
             QMessageBox.warning(self, "Provider setup", str(exc))
             return
-        self.translate_button.setEnabled(False)
-        self.status.setText(f"Translating {len(pending):,} strings…")
+
+        max_characters = None
+        if isinstance(translator, DeepLTranslator):
+            max_characters = self._check_deepl_allowance(translator, source)
+            if max_characters == 0:
+                return
+
+        self.translate_button.setText("■  Stop")
+        self.status.setText(f"Preparing {len(pending):,} strings…")
         self.progress.setValue(0)
-        memory = TranslationMemory(APP_DIR / "translation-memory.sqlite3")
-        service = TranslationService(
-            translator, memory,
+        self._memory = TranslationMemory(APP_DIR / "translation-memory.sqlite3")
+        self._service = TranslationService(
+            translator, self._memory,
             glossary=self.project.glossary,
             style_notes=self.project.style_notes,
+            smart_cleanup=self.smart_cleanup_action.isChecked(),
         )
         # Pass all rows so the translator can read neighboring dialogue as context;
         # already translated rows are skipped by the service.
-        worker = TranslationWorker(service, self.project.entries, source, target)
+        worker = TranslationWorker(self._service, self.project.entries, source, target, max_characters)
         worker.signals.progress.connect(self._translation_progress)
         worker.signals.finished.connect(self._translation_finished)
         worker.signals.failed.connect(self._translation_failed)
+        worker.signals.quota.connect(lambda message: self._translation_failed(message, "DeepL allowance used up"))
         self._worker = worker
+        self._live_timer.start()
+        if self.project_file is not None:
+            self._autosave_timer.start()
         self.thread_pool.start(worker)
+
+    def _check_deepl_allowance(self, translator: DeepLTranslator, source: str = "JA"):
+        """Ask DeepL what is left (free, uses no quota) before sending anything.
+
+        Returns the number of characters that may be sent, ``None`` for "no limit known / fine",
+        or ``0`` when the run should not start.
+        """
+        self._allowance_error = False
+        try:
+            remaining = run_in_background(translator.remaining_characters)
+            needed = run_in_background(
+                estimate_characters, self.project.entries, source, self.smart_cleanup_action.isChecked())
+        except Exception as exc:
+            self._allowance_error = True
+            QMessageBox.warning(self, "Could not check your DeepL allowance", str(exc))
+            return 0
+        if remaining <= 0:
+            QMessageBox.warning(
+                self, "DeepL allowance used up",
+                "Your DeepL key has no characters left this billing period, so nothing was sent.\n\n"
+                "Free keys get 500,000 characters per month, shared with every app that uses the key "
+                "(RuneTranslate, browser extensions and so on). Options:\n"
+                "• wait for the monthly reset (DeepL shows the date in your account),\n"
+                "• switch to the offline Argos provider, or\n"
+                "• use a key from a DeepL plan with more characters.",
+            )
+            return 0
+        if needed <= remaining:
+            return None
+        box = QMessageBox(self)
+        box.setIcon(QMessageBox.Icon.Question)
+        box.setWindowTitle("Not enough DeepL characters for everything")
+        box.setText(
+            f"This project needs about {needed:,} characters, and your DeepL key has {remaining:,} left."
+        )
+        box.setInformativeText(
+            "KotoBridge can translate as many lines as fit and stop cleanly before going over. "
+            "Repeated lines and punctuation-only lines are never sent, and anything already in "
+            "your local memory is reused for free."
+        )
+        go = box.addButton(f"Translate what fits ({remaining:,} characters)", QMessageBox.ButtonRole.AcceptRole)
+        box.addButton("Cancel", QMessageBox.ButtonRole.RejectRole)
+        box.exec()
+        if box.clickedButton() is not go:
+            self._allowance_error = True
+            return 0
+        return remaining
+
+    def add_engine_text(self):
+        """Add the game executable's menus and message boxes to the project as extra rows."""
+        if not self.project:
+            QMessageBox.information(self, "No project", "Open a game folder first.")
+            return
+        exes = sorted(self.project.game_folder.glob("*.exe"))
+        start = str(exes[0]) if exes else str(self.project.game_folder)
+        chosen, _ = QFileDialog.getOpenFileName(self, "Choose the game's .exe", start, "Programs (*.exe)")
+        if not chosen:
+            return
+        exe = Path(chosen)
+        try:
+            found = run_in_background(extract_exe_text, exe, exe.name, self.project.source_language)
+        except Exception as exc:
+            QMessageBox.warning(self, "Could not read the executable", str(exc))
+            return
+        known = {entry.entry_id for entry in self.project.entries}
+        fresh = [entry for entry in found if entry.entry_id not in known]
+        if not found:
+            QMessageBox.information(self, "No engine text found",
+                                    f"{exe.name} has no menus or messages in {self.project.source_language} to translate.")
+            return
+        self.project.entries.extend(fresh)
+        self._refresh_table()
+        self.save_project()
+        self.status.setText(f"Added {len(fresh):,} engine strings from {exe.name} · menus and message boxes")
+        QMessageBox.information(
+            self, "Engine text added",
+            f"Added {len(fresh):,} strings from {exe.name}: the window menu and message boxes.\n\n"
+            "Translate them like any other line. When you are done, use More › Export translated .exe copy. "
+            "The original .exe is never modified.")
+
+    def export_engine_exe(self):
+        if not self.project:
+            QMessageBox.information(self, "No project", "Open a game folder first.")
+            return
+        rows = [entry for entry in self.project.entries if is_exe_entry(entry)]
+        done = [entry for entry in rows if entry.target.strip() and entry.target != entry.source]
+        if not done:
+            QMessageBox.information(self, "Nothing to export",
+                                    "Add the engine text first (More › Add engine text…) and translate some of it.")
+            return
+        name = str(done[0].locator[1])
+        original = self.project.game_folder / name
+        if not original.is_file():
+            chosen, _ = QFileDialog.getOpenFileName(self, f"Locate the original {name}", str(self.project.game_folder), "Programs (*.exe)")
+            if not chosen:
+                return
+            original = Path(chosen)
+        target, _ = QFileDialog.getSaveFileName(self, "Save the translated copy as", str(Path.home() / name), "Programs (*.exe)")
+        if not target:
+            return
+        try:
+            count = run_in_background(write_translated_exe, original, Path(target), rows)
+        except (ExeTextError, OSError) as exc:
+            QMessageBox.warning(self, "Could not write the translated .exe", str(exc))
+            return
+        self.status.setText(f"Wrote translated copy · {Path(target).name} · {len(done):,} strings")
+        QMessageBox.information(
+            self, "Translated .exe written",
+            f"Saved {Path(target).name} with {len(done):,} translated strings ({count} resources rewritten).\n\n"
+            "Copy it over the game's .exe yourself after keeping a backup. KotoBridge never changes the original.")
+
+    def show_cleanup_report(self):
+        if not self.project:
+            QMessageBox.information(self, "No project", "Open a game folder first.")
+            return
+        source = self.source_language.currentData()
+        smart = self.smart_cleanup_action.isChecked()
+        info = run_in_background(analyze_entries, self.project.entries, source, smart)
+        lines = [
+            f"Lines that will be sent: {info['to_send']:,} ({info['unique']:,} unique)",
+            f"Characters a provider would bill: about {info['billed_characters']:,}",
+        ]
+        if info["naive_characters"] > info["billed_characters"]:
+            lines.append(f"(Without cleanup this project looks like {info['naive_characters']:,} characters.)")
+        if info["skipped"]:
+            lines.append("")
+            lines.append("Kept as-is, never sent:")
+            for reason, count in sorted(info["skipped"].items(), key=lambda item: -item[1]):
+                lines.append(f"  • {count:,} × {SKIP_REASONS.get(reason, reason)}")
+        if not smart:
+            lines.append("\nSmart cleanup is switched off in the More menu.")
+        QMessageBox.information(self, "What KotoBridge will send", "\n".join(lines))
+
+    def _warn_existing_translation(self):
+        """Tell the person if a script archive already looks translated (e.g. another patch)."""
+        if not self.project:
+            return
+        source = self.project.source_language
+        per_file: dict[str, list[int]] = {}
+        for entry in self.project.entries:
+            if entry.locator and entry.locator[-1] in ("Name", "Select"):
+                continue
+            stats = per_file.setdefault(entry.file, [0, 0])
+            stats[1] += 1
+            if skip_reason(entry.source, source) == "already_chinese":
+                stats[0] += 1
+        flagged = [(name, hits, total) for name, (hits, total) in per_file.items() if total >= 20 and hits / total >= 0.5]
+        if flagged:
+            detail = "\n".join(f"  • {name}: {hits:,} of {total:,} lines" for name, hits, total in flagged)
+            QMessageBox.information(
+                self, "This game already contains a Chinese translation",
+                "These files already look translated into Chinese:\n\n" + detail +
+                "\n\nKotoBridge will leave those lines alone. If an existing patch was installed over the game, "
+                "restore the original files first, otherwise the old translation can override yours in-game.")
+
+    def _live_refresh(self):
+        """Show finished lines while the run is still going, instead of only at the very end."""
+        if self._worker is None:
+            return
+        self.table_model.refresh_all()
+        self._stats_timer.start()
+
+    def _finish_run(self):
+        self._live_timer.stop()
+        self._autosave_timer.stop()
+        self.translate_button.setText("▶  Translate")
+        self.translate_button.setEnabled(True)
+        self._worker = None
+        if self._memory is not None:
+            self._memory.close()
+            self._memory = None
 
     def _translation_progress(self, done: int, total: int):
         self.progress.setValue(round(done * 100 / max(total, 1)))
         self.status.setText(f"Translated {done:,} / {total:,}")
 
     def _translation_finished(self, result):
-        self.translate_button.setEnabled(True)
+        service = self._service
+        self._finish_run()
         self._refresh_table()
         self.save_project()
-        self._worker = None
         translated, cached = result
-        self.status.setText(f"Finished · {translated:,} new translations · {cached:,} from local memory")
-        self.progress.setValue(100)
+        parts = [f"{translated:,} new translations", f"{cached:,} from local memory"]
+        if service is not None:
+            if service.duplicate_count:
+                parts.append(f"{service.duplicate_count:,} repeated lines sent only once")
+            if service.skipped_count:
+                parts.append(f"{service.skipped_count:,} lines kept as-is (nothing to translate)")
+            if service.failed_count:
+                parts.append(f"{service.failed_count:,} rejected (see the Failed filter)")
+        if service is not None and service.cancelled:
+            headline = "Stopped"
+        elif service is not None and service.stop_reason:
+            headline = "Stopped at your allowance"
+        else:
+            headline = "Finished"
+            self.progress.setValue(100)
+        billed = getattr(getattr(service, "translator", None), "billed_characters", 0) if service else 0
+        if billed:
+            parts.append(f"DeepL billed {billed:,} characters")
+        self.status.setText(f"{headline} · " + " · ".join(parts))
+        if service is not None and service.failed_count:
+            QMessageBox.information(
+                self, "Some lines were rejected",
+                f"{service.failed_count:,} lines came back with their game codes or variables changed, "
+                "so KotoBridge left them untouched to protect the game script. They are marked Failed: "
+                "use the Failed filter to translate them by hand or run Translate again.",
+            )
 
-    def _translation_failed(self, message: str):
-        self.translate_button.setEnabled(True)
+    def _translation_failed(self, message: str, title: str = "Translation failed"):
+        self._finish_run()
         self._refresh_table()
         self._save_project_quietly()
-        self._worker = None
-        self.status.setText("Translation stopped · partial work saved where possible")
-        QMessageBox.warning(self, "Translation failed", message)
+        self.status.setText("Translation stopped · work so far was saved")
+        QMessageBox.warning(self, title, message)
 
     def export_project(self):
         if not self.project:
@@ -2685,6 +2943,8 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, "Export failed", str(exc))
 
     def closeEvent(self, event):
+        if self._worker is not None:
+            self._worker.cancel()
         if self.project and self.project_file:
             self.save_timer.stop()
             self._save_project_quietly()

@@ -13,6 +13,7 @@ from kotobridge.engines.malie_camellia import candidate_profiles, profile_for_ga
 from kotobridge.engines.malie_cipher import decrypt_malie_block, detect_profile
 from kotobridge.engines.malie_exec_probe import describe_exec
 from kotobridge.engines.malie_probe import inspect_malie_game_folder
+from kotobridge.engines.pe_text import is_exe_entry
 from kotobridge.engines.native_engine import _run_host
 from kotobridge.models import TranslationEntry
 
@@ -32,6 +33,14 @@ _SUPPORTED_EXEC_ARCHIVE_SIGNATURES = {b"LIB\0", b"LIBU"}
 _RAW_EXEC_PROBE_MAX_FILE_BYTES = 32 * 1024 * 1024
 _RAW_EXEC_PROBE_MAX_TOTAL_BYTES = 64 * 1024 * 1024
 _RAW_EXEC_PROBE_MAX_FILES = 8
+
+
+def _is_data_role(tag: object) -> bool:
+    """Name and choice strings plus UI text that sits inside tag attributes (``attr:*``)."""
+    return tag in ("Name", "Select") or (isinstance(tag, str) and tag in _ATTRIBUTE_ROLES)
+
+
+_ATTRIBUTE_ROLES = frozenset({"attr:name", "attr:wb-name", "attr:TEXT"})
 
 
 def _safe_relative_only(relative: str) -> None:
@@ -110,7 +119,7 @@ def _validate_locator(entry: TranslationEntry) -> tuple[str, str, str | None, st
         raise ValueError(f"Invalid Malie translation locator for {entry.file}.")
     if not isinstance(index, int) or index < 0:
         raise ValueError(f"Invalid Malie string index for {entry.file}.")
-    if kind == "data" and tag not in ("Name", "Select"):
+    if kind == "data" and not _is_data_role(tag):
         raise ValueError(f"Unsupported Malie data-string role for {entry.file}.")
     _safe_relative_only(resource_path)
     return str(locator[0]), resource_path, inner_path, kind, index, tag
@@ -475,7 +484,7 @@ class MalieAdapter(EngineAdapter):
                 raise ValueError(f"Malformed Malie extraction row {row_number + 1} in {resource_path}.")
             locator: list[Any] = [*locator_prefix, kind, index]
             if kind == "data":
-                if tag not in ("Name", "Select"):
+                if not _is_data_role(tag):
                     raise ValueError(f"Unexpected Malie data-string role in {resource_path}.")
                 locator.append(tag)
             display_context = str(context)
@@ -621,9 +630,9 @@ class MalieAdapter(EngineAdapter):
         resource_path: str,
     ) -> int:
         rows: list[dict[str, Any]] = []
-        seen: set[tuple[str, int]] = set()
+        seen: set[tuple[str, int, str | None]] = set()
         for entry, kind, index, tag in group:
-            key = (kind, index)
+            key = (kind, index, tag)
             if key in seen:
                 raise ValueError(f"Duplicate Malie translation locator in {resource_path}: {key}.")
             seen.add(key)
@@ -647,10 +656,12 @@ class MalieAdapter(EngineAdapter):
         if output.exists() and any(output.iterdir()):
             raise FileExistsError(f"Malie patch staging folder must be empty: {output}")
 
+        entries = [entry for entry in entries if not is_exe_entry(entry)]  # exe text is exported separately
         loose_groups: dict[str, list[tuple[TranslationEntry, str, int, str | None]]] = {}
         archive_groups: dict[str, dict[str, list[tuple[TranslationEntry, str, int, str | None]]]] = {}
         for entry in entries:
-            if not entry.target.strip():
+            # Rows left as-is (target equal to source) change nothing in the script.
+            if not entry.target.strip() or entry.target == entry.source:
                 continue
             locator_type, resource_path, internal_path, kind, index, tag = _validate_locator(entry)
             validate_protected_tokens(entry.source, entry.target)

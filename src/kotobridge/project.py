@@ -101,7 +101,62 @@ class Project:
             "entries": [entry.to_dict() for entry in self.entries],
         }
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        # Compact JSON is several times faster to write than indent=2 for tens of thousands of
+        # lines, and writing to a temp file first means a crash or full disk can no longer
+        # leave a half-written project behind.
+        data = json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n"
+        temp = path.with_name(path.name + ".tmp")
+        try:
+            with temp.open("w", encoding="utf-8", newline="\n") as stream:
+                stream.write(data)
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(temp, path)
+        finally:
+            if temp.exists():
+                try:
+                    temp.unlink()
+                except OSError:
+                    pass
+        self._write_summary(path)
+
+    # ---- lightweight summary so the Projects page never has to parse every project ----
+    @staticmethod
+    def summary_path(path: Path) -> Path:
+        return path.with_name(path.name + ".meta")
+
+    def summary(self) -> dict[str, Any]:
+        return {
+            "project_name": self.project_name,
+            "engine_name": self.engine_name,
+            "source_language": self.source_language,
+            "target_language": self.target_language,
+            "game_folder": str(self.game_folder),
+            "total": len(self.entries),
+            "pending": sum(1 for entry in self.entries if not entry.target.strip()),
+        }
+
+    def _write_summary(self, path: Path) -> None:
+        try:
+            self.summary_path(path).write_text(
+                json.dumps(self.summary(), ensure_ascii=False), encoding="utf-8")
+        except OSError:
+            pass
+
+    @classmethod
+    def read_summary(cls, path: Path) -> dict[str, Any]:
+        """Fast project info for lists. Falls back to a full load once and caches the result."""
+        meta = cls.summary_path(path)
+        try:
+            if meta.exists() and meta.stat().st_mtime_ns >= path.stat().st_mtime_ns - 2_000_000_000:
+                data = json.loads(meta.read_text(encoding="utf-8"))
+                if isinstance(data, dict) and "total" in data:
+                    return data
+        except (OSError, ValueError):
+            pass
+        project = cls.load(path)
+        project._write_summary(path)
+        return project.summary()
 
     @classmethod
     def load(cls, path: Path) -> "Project":

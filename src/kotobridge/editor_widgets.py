@@ -149,6 +149,11 @@ class EntryTableModel(QAbstractTableModel):
         if row is not None:
             self.dataChanged.emit(self.index(row, 0), self.index(row, len(COLUMNS) - 1))
 
+    def refresh_all(self) -> None:
+        """Repaint every visible row after a background run changed entries in place."""
+        if self._rows:
+            self.dataChanged.emit(self.index(0, 0), self.index(len(self._rows) - 1, len(COLUMNS) - 1))
+
     def apply_filter(self, query: str, status: str, file_filter) -> None:
         query = query.strip().casefold()
         kind, value = file_filter if file_filter else (None, None)

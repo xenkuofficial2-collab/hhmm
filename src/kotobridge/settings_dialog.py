@@ -62,6 +62,7 @@ def _keyring_key() -> str:
 def _page(heading: str, note: str) -> tuple[QWidget, QVBoxLayout]:
     page = QWidget()
     page.setObjectName("settingsPage")
+    page.setAutoFillBackground(False)
     layout = QVBoxLayout(page)
     layout.setContentsMargins(0, 0, 0, 0)
     layout.setSpacing(12)
@@ -128,6 +129,8 @@ class SettingsDialog(QDialog):
         body.setContentsMargins(40, 30, 40, 22)
         body.setSpacing(14)
         self.stack = QStackedWidget()
+        self.stack.setObjectName("settingsStack")
+        self.stack.setAutoFillBackground(False)
         self.stack.addWidget(self._build_providers_page())
         self.stack.addWidget(self._build_translation_page())
         self.stack.addWidget(self._build_appearance_page())
@@ -390,14 +393,28 @@ class SettingsDialog(QDialog):
             if self._selected == "deepl":
                 key = self.key_edit.text().strip() or os.environ.get("DEEPL_AUTH_KEY", "")
                 translator = DeepLTranslator(key)
+                # Reading usage is free and proves the key works without spending characters.
+                used, limit = self._run(translator.usage)
+                left = max(0, limit - used)
+                if left <= 0:
+                    self.test_result.setText(
+                        f"Key is valid, but its allowance is used up: {used:,} of {limit:,} characters. "
+                        "Translating will fail until DeepL resets it. The key may be shared with other apps."
+                    )
+                    _restyle(self.test_result, "warn")
+                else:
+                    self.test_result.setText(
+                        f"Key works — {used:,} of {limit:,} characters used, {left:,} left this period."
+                    )
+                    _restyle(self.test_result, "ok")
             else:
                 translator = ArgosTranslator()
-            target = str(self.window_ref.target_language.currentData() or "EN-US")
-            if target.upper().startswith("JA"):
-                target = "EN-US"
-            output = self._run(translator.translate, sample, "JA", target)
-            self.test_result.setText(f"Works — “{sample[0]}” → “{output[0]}”")
-            _restyle(self.test_result, "ok")
+                target = str(self.window_ref.target_language.currentData() or "EN-US")
+                if target.upper().startswith("JA"):
+                    target = "EN-US"
+                output = self._run(translator.translate, sample, "JA", target)
+                self.test_result.setText(f"Works — “{sample[0]}” → “{output[0]}”")
+                _restyle(self.test_result, "ok")
         except BaseException as exc:  # shown to the user, never raised out of the dialog
             self.test_result.setText(str(exc) or exc.__class__.__name__)
             _restyle(self.test_result, "warn")

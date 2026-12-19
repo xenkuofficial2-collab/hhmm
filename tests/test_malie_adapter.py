@@ -248,3 +248,43 @@ def test_malie_rejects_unsafe_exec_locator_before_host_call(tmp_path: Path, monk
     with pytest.raises(ValueError, match="Unsafe Malie resource path"):
         MalieAdapter().export_patch_files(root, tmp_path / "patch-stage", [entry], "EN-US")
     assert invoked is False
+
+
+def test_malie_tag_attribute_text_is_extracted_and_written_back_by_tag(tmp_path: Path, monkeypatch):
+    root = make_game(tmp_path)
+    monkeypatch.setattr("kotobridge.engines.malie.inspect_malie_game_folder", lambda folder: fake_inspection(folder))
+
+    def fake_extract(args, timeout=1800):
+        Path(args[2]).write_text(
+            '{"kind":"data","index":116,"source":"プロローグ","context":"Malie chapter title","tag":"attr:name"}\n'
+            '{"kind":"data","index":39,"source":"嘉人","context":"Malie character nameplate","tag":"attr:wb-name"}\n'
+            '{"kind":"data","index":39,"source":"嘉人","context":"Malie character name","tag":"Name"}\n',
+            encoding="utf-8",
+        )
+        return {"success": True, "rows": 3}
+
+    monkeypatch.setattr("kotobridge.engines.malie._run_host", fake_extract)
+    entries = MalieAdapter().extract(root)
+    assert [entry.locator[-1] for entry in entries] == ["attr:name", "attr:wb-name", "Name"]
+
+    entries[0].target, entries[1].target, entries[2].target = "Prologue", "Yoshito", "嘉人"  # last one unchanged
+
+    def fake_insert(args, timeout=1800):
+        rows = [json.loads(line) for line in Path(args[2]).read_text(encoding="utf-8").splitlines()]
+        # An unchanged row is not written, and a name and a nameplate at the same index stay distinct.
+        assert [(row["tag"], row["target"]) for row in rows] == [("attr:name", "Prologue"), ("attr:wb-name", "Yoshito")]
+        Path(args[3]).write_bytes(b"rebuilt")
+        return {"success": True, "rows_applied": 2}
+
+    monkeypatch.setattr("kotobridge.engines.malie._run_host", fake_insert)
+    assert MalieAdapter().export_patch_files(root, tmp_path / "stage", entries, "EN-US") == ["data/system/exec.dat"]
+
+
+def test_exe_rows_never_reach_the_script_exporter(tmp_path: Path, monkeypatch):
+    from kotobridge.engines.pe_text import LOCATOR_PREFIX
+
+    root = make_game(tmp_path)
+    monkeypatch.setattr("kotobridge.engines.malie.inspect_malie_game_folder", lambda folder: fake_inspection(folder))
+    exe_row = TranslationEntry.build("終了", "malie.exe", [LOCATOR_PREFIX, "malie.exe", "menu", "APP", 1041, [0]], "", "Quit")
+    with pytest.raises(ValueError, match="no translated Malie"):
+        MalieAdapter().export_patch_files(root, tmp_path / "stage2", [exe_row], "EN-US")

@@ -1,5 +1,6 @@
 PySide6-Essentials>=6.7
 requests>=2.32
+pefile>=2023.2.7
 numpy>=1.26
 keyring>=25.0
 # Optional offline engine:
