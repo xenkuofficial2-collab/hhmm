@@ -15,6 +15,7 @@ from kotobridge.engines.malie_archive import (
     MalieArchive,
     MalieArchiveError,
 )
+from kotobridge.engines.malie_bulk import decrypt_range as _bulk_decrypt, encrypt_range as _bulk_encrypt
 from kotobridge.engines.malie_cipher import MalieProfile, decrypt_malie_block, encrypt_malie_block, validate_malie_profile
 
 
@@ -94,14 +95,8 @@ class EncryptedMalieLibUArchive:
         encrypted = stream.read(aligned_length)
         if len(encrypted) != aligned_length:
             raise MalieArchiveError(f"Truncated encrypted Malie LIBU {label}.")
-        clear = bytearray(aligned_length)
-        for block_offset in range(0, aligned_length, 16):
-            clear[block_offset:block_offset + 16] = decrypt_malie_block(
-                encrypted[block_offset:block_offset + 16],
-                aligned_start + block_offset,
-                profile,
-            )
-        return bytes(clear[padding:padding + length])
+        clear = _bulk_decrypt(encrypted, aligned_start, profile)
+        return clear[padding:padding + length]
 
     @staticmethod
     def _decode_name(raw: bytes) -> str:
@@ -374,10 +369,7 @@ class EncryptedMalieLibUArchive:
                         destination.seek(absolute)
                         padded_length = self._align_up(len(data))
                         padded = data + bytes(padded_length - len(data))
-                        for offset in range(0, padded_length, 16):
-                            destination.write(encrypt_malie_block(
-                                padded[offset:offset + 16], absolute + offset, self.profile
-                            ))
+                        destination.write(_bulk_encrypt(padded, absolute, self.profile))
 
                     destination.flush()
                     os.fsync(destination.fileno())

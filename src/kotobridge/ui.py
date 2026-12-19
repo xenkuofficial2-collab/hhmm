@@ -5,7 +5,7 @@ import os
 import sys
 from pathlib import Path, PurePosixPath
 
-from PySide6.QtCore import QObject, QRunnable, QThreadPool, Signal, Qt, QTimer
+from PySide6.QtCore import QEventLoop, QObject, QRunnable, QThreadPool, Signal, Slot, Qt, QTimer
 from PySide6.QtGui import QAction, QColor, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QApplication, QCheckBox, QComboBox, QDialog, QFileDialog, QFrame, QHBoxLayout, QLabel, QLineEdit,
@@ -58,6 +58,67 @@ class TranslationWorker(QRunnable):
             self.signals.finished.emit(result)
         except Exception as exc:
             self.signals.failed.emit(str(exc))
+
+
+class _CallSignals(QObject):
+    done = Signal(object, object)  # (result, exception)
+
+
+class _CallWorker(QRunnable):
+    def __init__(self, func, args, kwargs):
+        super().__init__()
+        self.func, self.args, self.kwargs = func, args, kwargs
+        self.signals = _CallSignals()
+
+    def run(self):
+        try:
+            result, error = self.func(*self.args, **self.kwargs), None
+        except BaseException as exc:  # re-raised on the UI thread with its original type
+            result, error = None, exc
+        self.signals.done.emit(result, error)
+
+
+class _CallWaiter(QObject):
+    def __init__(self):
+        super().__init__()
+        self.loop = QEventLoop()
+        self.finished = False
+        self.result = None
+        self.error = None
+
+    @Slot(object, object)
+    def finish(self, result, error):
+        self.result, self.error, self.finished = result, error, True
+        self.loop.quit()
+
+
+_background_call_active = False
+
+
+def run_in_background(func, *args, **kwargs):
+    """Run ``func`` on a worker thread while keeping the window responsive.
+
+    Behaves like a plain call (returns the result, or re-raises the original
+    exception), so long scans no longer freeze the UI into "Not Responding".
+    """
+    global _background_call_active
+    if _background_call_active:
+        raise RuntimeError("Another scan is still running. Wait for it to finish.")
+    _background_call_active = True
+    waiter = _CallWaiter()
+    worker = _CallWorker(func, args, kwargs)
+    worker.signals.done.connect(waiter.finish)
+    QApplication.setOverrideCursor(Qt.CursorShape.BusyCursor)
+    try:
+        QThreadPool.globalInstance().start(worker)
+        if not waiter.finished:
+            waiter.loop.exec()
+    finally:
+        QApplication.restoreOverrideCursor()
+        _background_call_active = False
+    if waiter.error is not None:
+        raise waiter.error
+    return waiter.result
 
 
 class ArchiveScanWorker(QRunnable):
@@ -1460,7 +1521,8 @@ class MainWindow(QMainWindow):
             QApplication.processEvents()
             try:
                 try:
-                    project = Project.scan(
+                    project = run_in_background(
+                        Project.scan,
                         root,
                         project_name=project_name,
                         source_language=source,
@@ -1485,7 +1547,8 @@ class MainWindow(QMainWindow):
                         note.setText("Choose the correct engine to continue.")
                         return
                     chosen = ambiguity.candidates[options.index(selected)]
-                    project = Project.scan(
+                    project = run_in_background(
+                        Project.scan,
                         root,
                         chosen.engine_id,
                         project_name=project_name,
@@ -1796,7 +1859,7 @@ class MainWindow(QMainWindow):
             return
         try:
             try:
-                project = Project.scan(Path(folder))
+                project = run_in_background(Project.scan, Path(folder))
             except AmbiguousEngineError as ambiguity:
                 options = [
                     f"{candidate.display_name}  ({candidate.engine_id})"
@@ -1813,7 +1876,7 @@ class MainWindow(QMainWindow):
                 if not accepted:
                     return
                 index = options.index(selected)
-                project = Project.scan(Path(folder), ambiguity.candidates[index].engine_id)
+                project = run_in_background(Project.scan, Path(folder), ambiguity.candidates[index].engine_id)
 
             self.project = project
             safe_name = self.project.game_folder.name.replace(" ", "_") or "game"

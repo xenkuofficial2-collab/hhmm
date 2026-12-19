@@ -67,6 +67,15 @@ namespace KotoBridge.EngineCore.Malie.MseLib
             }
             Chapters = chapters;
         }
+        private static InvalidDataException BadLength(BinaryReader reader, string table, int index, int count, uint value)
+        {
+            long position = reader.BaseStream.Position - 4;
+            return new InvalidDataException(
+                $"Malie {table} table, entry {index + 1} of {count}: expected a name-length word with 0x80 in its top byte, " +
+                $"found 0x{value:X8} at file offset 0x{position:X}. This EXEC is probably not in the Malie VM layout this parser reads " +
+                "(wrong decryption, an extra compression/obfuscation layer, or a newer script format).");
+        }
+
         private const int MaximumTableItems = 1_000_000;
 
         private static int ReadBoundedCount(BinaryReader reader, string tableName)
@@ -93,7 +102,7 @@ namespace KotoBridge.EngineCore.Malie.MseLib
                 var length = reader.ReadUInt32();
                 if ((length >> 24) != 0x80)
                 {
-                    throw new Exception();
+                    throw BadLength(reader, "variable", i, count, length);
                 }
                 length &= 0x7fFFFFFF;
                 EnsureAvailable(reader, length, "variable name");
@@ -134,7 +143,7 @@ namespace KotoBridge.EngineCore.Malie.MseLib
                 var length = reader.ReadUInt32();
                 if ((length >> 24) != 0x80)
                 {
-                    throw new Exception();
+                    throw BadLength(reader, "function", i, count, length);
                 }
                 length &= 0x7FFFFFFF;
                 EnsureAvailable(reader, (long)length + 12, "function record");
@@ -164,7 +173,7 @@ namespace KotoBridge.EngineCore.Malie.MseLib
                 var length = reader.ReadUInt32();
                 if ((length >> 24) != 0x80)
                 {
-                    throw new Exception();
+                    throw BadLength(reader, "label", i, count, length);
                 }
 
                 length &= 0x7FFFFFFF;

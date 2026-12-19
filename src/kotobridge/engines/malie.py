@@ -6,12 +6,12 @@ import tempfile
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any
 
-from kotobridge import garbro
 from kotobridge.engines.base import EngineAdapter
 from kotobridge.engines.malie_archive import EncryptedMalieArchive, MalieArchive, MalieArchiveError
 from kotobridge.engines.malie_libu import EncryptedMalieLibUArchive
 from kotobridge.engines.malie_camellia import candidate_profiles, profile_for_game
 from kotobridge.engines.malie_cipher import decrypt_malie_block, detect_profile
+from kotobridge.engines.malie_exec_probe import describe_exec
 from kotobridge.engines.malie_probe import inspect_malie_game_folder
 from kotobridge.engines.native_engine import _run_host
 from kotobridge.models import TranslationEntry
@@ -32,12 +32,6 @@ _SUPPORTED_EXEC_ARCHIVE_SIGNATURES = {b"LIB\0", b"LIBU"}
 _RAW_EXEC_PROBE_MAX_FILE_BYTES = 32 * 1024 * 1024
 _RAW_EXEC_PROBE_MAX_TOTAL_BYTES = 64 * 1024 * 1024
 _RAW_EXEC_PROBE_MAX_FILES = 8
-_GARBRO_EXEC_MAX_BYTES = 512 * 1024 * 1024
-_GARBRO_EXEC_MAX_ENTRIES = 64
-_GARBRO_EXEC_MAX_TOTAL_BYTES = 1024 * 1024 * 1024
-_GARBRO_OPAQUE_PROBE_MAX_FILE_BYTES = 32 * 1024 * 1024
-_GARBRO_OPAQUE_PROBE_MAX_TOTAL_BYTES = 64 * 1024 * 1024
-_GARBRO_OPAQUE_PROBE_MAX_FILES = 8
 
 
 def _safe_relative_only(relative: str) -> None:
@@ -290,7 +284,7 @@ class MalieAdapter(EngineAdapter):
             signature = _read_archive_signature(archive_path)
             suffix = archive_path.suffix.casefold()
 
-            # Pick the title scheme from the file itself (GARbro tries every known scheme),
+            # Pick the title scheme from the file itself (try every bundled scheme),
             # not only from the folder name. A custom/folder profile is the fallback so its
             # diagnostics still appear when nothing decrypts.
             profile = preferred_profile
@@ -309,7 +303,7 @@ class MalieAdapter(EngineAdapter):
                 elif profile_diagnostics is not None:
                     profile_diagnostics.append(
                         f"{relative}: none of the {len(candidates)} known Malie title schemes decrypted a "
-                        "LIBP/LIBU header (this archive may use a scheme that is not in GARbro's list). "
+                        "LIBP/LIBU header (this archive may use a scheme that is not bundled). "
                         "Use 'Find key from running game' to recover the key."
                     )
 
@@ -439,195 +433,20 @@ class MalieAdapter(EngineAdapter):
         )
 
     @staticmethod
-    def _normalize_garbro_entry_name(name: str) -> str | None:
-        if not isinstance(name, str) or not name or "\0" in name:
-            return None
-        normalized = name.replace("\\", "/")
-        path = PurePosixPath(normalized)
-        windows = PureWindowsPath(normalized)
-        if (
-            path.is_absolute() or windows.is_absolute() or windows.drive
-            or not path.parts or path.as_posix() != normalized
-            or any(part in ("", ".", "..") or ":" in part for part in path.parts)
-        ):
-            return None
-        return normalized
-
-    @classmethod
-    def _garbro_exec_resources(
-        cls,
-        root: Path,
-        archive_paths: list[str],
-        excluded_archive_paths: set[str],
-        workspace: Path,
-        diagnostics: list[str],
-    ) -> list[tuple[str, str, Path, str, bool]]:
-        """Use GARbro to read archive-contained Malie EXEC candidates.
-
-        Named EXEC entries are preferred. If an archive has no recognizable EXEC
-        name, only a small bounded set of .dat/.bin/.exec entries is probed; the
-        native Malie VM parser remains the authority on whether they are scripts.
-        """
-        resources: list[tuple[str, str, Path, str, bool]] = []
-        total_named_bytes = 0
-        seen_archives = {item.casefold() for item in excluded_archive_paths}
-        for archive_index, relative in enumerate(archive_paths):
-            if relative.casefold() in seen_archives:
-                continue
-            seen_archives.add(relative.casefold())
-            try:
-                archive_path = _safe_game_file(root, relative)
-                report = garbro.inspect_archive(archive_path)
-            except Exception as exc:
-                diagnostics.append(
-                    f"{relative}: GARbro did not validate this candidate ({' '.join(str(exc).split())[:220]})."
-                )
-                continue
-
-            format_info = report.get("format") if isinstance(report, dict) else None
-            format_tag = (
-                str(format_info.get("tag") or "unknown")
-                if isinstance(format_info, dict) else "unknown"
-            )
-            raw_entries = report.get("entries") if isinstance(report, dict) else None
-            if not isinstance(raw_entries, list):
-                diagnostics.append(f"{relative}: GARbro opened the file as {format_tag}, but returned no entry list.")
-                continue
-
-            named: list[tuple[str, str, int]] = []
-            for item in raw_entries:
-                if not isinstance(item, dict):
-                    continue
-                original_name = item.get("name")
-                normalized_name = cls._normalize_garbro_entry_name(original_name)
-                if normalized_name is None or not cls._is_exec_entry_name(normalized_name):
-                    continue
-                try:
-                    size = int(item.get("size", 0))
-                except (TypeError, ValueError):
-                    continue
-                if size <= 0 or size > _GARBRO_EXEC_MAX_BYTES:
-                    diagnostics.append(
-                        f"{relative}::{normalized_name}: named EXEC candidate skipped because its size "
-                        f"({size:,} bytes) is outside the Malie parser limit."
-                    )
-                    continue
-                named.append((str(original_name), normalized_name, size))
-
-            selected: list[tuple[str, str, int, bool]] = []
-            if named:
-                named.sort(key=lambda item: item[1].casefold())
-                for original_name, normalized_name, size in named:
-                    if len(selected) >= _GARBRO_EXEC_MAX_ENTRIES:
-                        diagnostics.append(
-                            f"{relative}: GARbro found more than {_GARBRO_EXEC_MAX_ENTRIES} named EXEC entries; "
-                            "the remaining entries were not extracted."
-                        )
-                        break
-                    if total_named_bytes + size > _GARBRO_EXEC_MAX_TOTAL_BYTES:
-                        diagnostics.append(
-                            f"{relative}::{normalized_name}: skipped because the combined GARbro EXEC probe "
-                            "reached its 1-GiB safety limit."
-                        )
-                        continue
-                    selected.append((original_name, normalized_name, size, True))
-                    total_named_bytes += size
+    def _explain_failure(exc: Exception, source: "Path | bytes") -> str:
+        """Error text plus a short analysis of what the EXEC bytes look like."""
+        message = " ".join(str(exc).split()) or type(exc).__name__
+        try:
+            if isinstance(source, Path):
+                with source.open("rb") as stream:
+                    data = stream.read(2 * 1024 * 1024)
             else:
-                opaque: list[tuple[str, str, int]] = []
-                for item in raw_entries:
-                    if not isinstance(item, dict):
-                        continue
-                    original_name = item.get("name")
-                    normalized_name = cls._normalize_garbro_entry_name(original_name)
-                    if normalized_name is None:
-                        continue
-                    suffix = PurePosixPath(normalized_name).suffix.casefold()
-                    if suffix not in {".dat", ".bin", ".exec"}:
-                        continue
-                    try:
-                        size = int(item.get("size", 0))
-                    except (TypeError, ValueError):
-                        continue
-                    if 0 < size <= _GARBRO_OPAQUE_PROBE_MAX_FILE_BYTES:
-                        opaque.append((str(original_name), normalized_name, size))
-                opaque.sort(key=lambda item: (item[2], item[1].casefold()))
-                opaque_total = 0
-                for original_name, normalized_name, size in opaque:
-                    if len(selected) >= _GARBRO_OPAQUE_PROBE_MAX_FILES:
-                        break
-                    if opaque_total + size > _GARBRO_OPAQUE_PROBE_MAX_TOTAL_BYTES:
-                        continue
-                    selected.append((original_name, normalized_name, size, False))
-                    opaque_total += size
-                if opaque:
-                    diagnostics.append(
-                        f"{relative}: GARbro opened {format_tag} ({len(raw_entries):,} entries); "
-                        f"probing {len(selected)} small opaque .dat/.bin/.exec entries with the Malie VM parser."
-                    )
-                else:
-                    diagnostics.append(
-                        f"{relative}: GARbro opened {format_tag} ({len(raw_entries):,} entries), "
-                        "but found no named EXEC or small opaque script candidates."
-                    )
-                if not selected:
-                    continue
-
-            output_folder = workspace / f"garbro-{archive_index:04d}"
-            try:
-                extracted_report = garbro.extract_selected(
-                    archive_path, output_folder, [item[0] for item in selected]
-                )
-            except Exception as exc:
-                diagnostics.append(
-                    f"{relative}: GARbro recognized {format_tag}, but selected-entry extraction failed "
-                    f"({' '.join(str(exc).split())[:220]})."
-                )
-                continue
-
-            extracted_lookup: dict[str, Path] = {}
-            extracted_rows = extracted_report.get("files") if isinstance(extracted_report, dict) else None
-            if isinstance(extracted_rows, list):
-                for row in extracted_rows:
-                    if not isinstance(row, dict):
-                        continue
-                    member = cls._normalize_garbro_entry_name(str(row.get("name") or ""))
-                    output_name = cls._normalize_garbro_entry_name(str(row.get("output") or ""))
-                    normalized = output_name or member
-                    if normalized is None:
-                        continue
-                    candidate = output_folder.joinpath(*PurePosixPath(normalized).parts)
-                    if candidate.is_file() and not candidate.is_symlink():
-                        try:
-                            candidate.resolve().relative_to(output_folder.resolve())
-                        except ValueError:
-                            continue
-                        if member:
-                            extracted_lookup[member.casefold()] = candidate
-                        extracted_lookup[normalized.casefold()] = candidate
-
-            added = 0
-            for _original_name, normalized_name, _size, is_named in selected:
-                source_exec = extracted_lookup.get(normalized_name.casefold())
-                if source_exec is None:
-                    source_exec = output_folder.joinpath(*PurePosixPath(normalized_name).parts)
-                if not source_exec.is_file() or source_exec.is_symlink():
-                    diagnostics.append(
-                        f"{relative}::{normalized_name}: GARbro did not produce the expected extracted file."
-                    )
-                    continue
-                try:
-                    source_exec.resolve().relative_to(output_folder.resolve())
-                except ValueError:
-                    diagnostics.append(f"{relative}::{normalized_name}: extracted path failed safety validation.")
-                    continue
-                resources.append((relative, normalized_name, source_exec, format_tag, is_named))
-                added += 1
-
-            diagnostics.append(
-                f"{relative}: GARbro validated {format_tag}; extracted {added} candidate "
-                f"{'EXEC' if named else 'opaque'} entr{'y' if added == 1 else 'ies'}."
-            )
-        return resources
+                data = bytes(source[: 2 * 1024 * 1024])
+            if data:
+                message += "\n      Analysis: " + describe_exec(data)
+        except Exception:  # diagnostics must never mask the real error
+            pass
+        return message
 
     def _parse_exec_to_entries(
         self,
@@ -674,9 +493,7 @@ class MalieAdapter(EngineAdapter):
         loose_execs = self._exec_files(game_root)
         profile_scan_details: list[str] = []
         raw_exec_probe_details: list[str] = []
-        garbro_scan_details: list[str] = []
         archived_execs = []
-        garbro_candidate_paths: list[str] = []
         archive_candidates = list(dict.fromkeys(
             (inspection.data_archives or [])
             + (getattr(inspection, "resource_candidates", None) or [])
@@ -695,8 +512,6 @@ class MalieAdapter(EngineAdapter):
                 found = []
             if found:
                 archived_execs.extend(found)
-            else:
-                garbro_candidate_paths.append(relative)
 
         if not loose_execs and not archived_execs:
             opaque_candidates = (
@@ -724,11 +539,12 @@ class MalieAdapter(EngineAdapter):
                     if not parsed:
                         failures.append(f"{relative}: the Malie VM parser returned no translatable rows.")
                 except Exception as exc:
-                    failures.append(f"{relative}: {exc}")
+                    failures.append(f"{relative}: {self._explain_failure(exc, source_path)}")
                 file_index += 1
 
             for archive_relative, archive, exec_names in archived_execs:
                 for internal_path in exec_names:
+                    exec_bytes = b""
                     try:
                         exec_bytes = archive.read_entry(internal_path)
                         temp_exec = workspace / f"archive-exec-{file_index:04d}.dat"
@@ -745,44 +561,10 @@ class MalieAdapter(EngineAdapter):
                                 f"{archive_relative}::{internal_path}: the Malie VM parser returned no translatable rows."
                             )
                     except Exception as exc:
-                        failures.append(f"{archive_relative}::{internal_path}: {exc}")
-                    file_index += 1
-
-            garbro_resources = self._garbro_exec_resources(
-                game_root,
-                garbro_candidate_paths,
-                {relative for relative, _archive, _names in archived_execs},
-                workspace,
-                garbro_scan_details,
-            )
-            for archive_relative, internal_path, source_exec, format_tag, is_named in garbro_resources:
-                try:
-                    parsed = self._parse_exec_to_entries(
-                        source_exec, archive_relative,
-                        ["malie-vm-garbro-archive", archive_relative, internal_path],
-                        exec_context=f"GARbro {format_tag} archive entry: {internal_path}",
-                        workspace=workspace, file_index=file_index,
-                    )
-                    if parsed:
-                        entries.extend(parsed)
-                    elif is_named:
                         failures.append(
-                            f"{archive_relative}::{internal_path}: GARbro extracted a named EXEC, "
-                            "but the Malie VM parser found no translatable rows."
+                            f"{archive_relative}::{internal_path}: {self._explain_failure(exc, exec_bytes)}"
                         )
-                    else:
-                        garbro_scan_details.append(
-                            f"{archive_relative}::{internal_path}: the opaque entry was not accepted as a Malie EXEC."
-                        )
-                except Exception as exc:
-                    if is_named:
-                        failures.append(f"{archive_relative}::{internal_path}: {exc}")
-                    else:
-                        garbro_scan_details.append(
-                            f"{archive_relative}::{internal_path}: opaque entry rejected by the Malie VM parser "
-                            f"({' '.join(str(exc).split())[:180]})."
-                        )
-                file_index += 1
+                    file_index += 1
 
         if failures:
             if not entries:
@@ -814,14 +596,10 @@ class MalieAdapter(EngineAdapter):
                 f"Data directory: {'present' if getattr(inspection, 'has_data_directory', False) else 'not found'}\n"
                 f"Loose EXEC-name candidates: {len(loose_execs)}\n"
                 f"Archive candidates: {len(archives)}\n\n"
-                "KotoBridge first validates loose EXEC files and its native Malie LIB/LIBU readers, then tries the bundled GARbro readers for other archive candidates. GARbro-extracted entries are accepted only when the built-in Malie VM parser returns translatable rows. Small opaque entries are probed only within strict size/count limits. Readable GARbro archives do not automatically gain a safe writer; translated archive write-back is enabled only for formats with a validated KotoBridge writer.\n\n"
+                "KotoBridge validates loose EXEC files, then its built-in Malie LIB/LIBU/LIBP readers (every bundled title scheme is tried against each archive header). No external tools are used. Small opaque files are probed only within strict size/count limits.\n\n"
                 + (
                     "Configured profile checks:\n" + "\n".join(f"  - {item}" for item in profile_scan_details) + "\n\n"
                     if profile_scan_details else ""
-                )
-                + (
-                    "GARbro archive checks:\n" + "\n".join(f"  - {item}" for item in garbro_scan_details) + "\n\n"
-                    if garbro_scan_details else ""
                 )
                 + (
                     "Small raw-EXEC content probe:\n" + "\n".join(f"  - {item}" for item in raw_exec_probe_details) + "\n\n"
@@ -879,11 +657,11 @@ class MalieAdapter(EngineAdapter):
             item = (entry, kind, index, tag)
             if locator_type == "malie-vm":
                 loose_groups.setdefault(resource_path, []).append(item)
-            elif locator_type == "malie-vm-garbro-archive":
+            elif locator_type == "malie-vm-garbro-archive":  # legacy projects
                 raise ValueError(
-                    "This translation came from a GARbro-readable archive, but KotoBridge does not yet have "
-                    "a validated writer for that archive format. Project creation and script extraction are "
-                    "supported; game-patch export for this archive remains disabled to protect the original data."
+                    "This translation row came from an older KotoBridge build that read the archive with an "
+                    "external tool and has no validated writer for it. Re-open the game folder to create a new "
+                    "project with the built-in Malie reader, then paste or re-import your translations."
                 )
             else:
                 assert internal_path is not None

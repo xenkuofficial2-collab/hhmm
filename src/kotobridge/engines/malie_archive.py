@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import BinaryIO
 
+from kotobridge.engines.malie_bulk import decrypt_range as _bulk_decrypt, encrypt_range as _bulk_encrypt
 from kotobridge.engines.malie_cipher import MalieProfile, decrypt_malie_block, encrypt_malie_block, validate_malie_profile
 
 
@@ -513,14 +514,8 @@ class EncryptedMalieArchive:
         encrypted = stream.read(aligned_length)
         if len(encrypted) != aligned_length:
             raise MalieArchiveError(f"Truncated encrypted Malie {label}.")
-        output = bytearray(aligned_length)
-        for block_offset in range(0, aligned_length, 16):
-            output[block_offset:block_offset + 16] = decrypt_malie_block(
-                encrypted[block_offset:block_offset + 16],
-                aligned_start + block_offset,
-                profile,
-            )
-        return bytes(output[padding:padding + length])
+        output = _bulk_decrypt(encrypted, aligned_start, profile)
+        return output[padding:padding + length]
 
     @staticmethod
     def _decode_name(raw: bytes) -> str:
@@ -740,13 +735,7 @@ class EncryptedMalieArchive:
                 raise MalieArchiveError(
                     f"Encrypted Malie payload {entry.internal_path!r} is truncated."
                 )
-            clear = bytearray(aligned_take)
-            for block_offset in range(0, aligned_take, 16):
-                clear[block_offset:block_offset + 16] = decrypt_malie_block(
-                    chunk[block_offset:block_offset + 16],
-                    position + block_offset,
-                    self.profile,
-                )
+            clear = _bulk_decrypt(chunk, position, self.profile)
             destination.write(clear[:take])
             position += aligned_take
             remaining -= take
@@ -830,13 +819,7 @@ class EncryptedMalieArchive:
         if index_count != self._index_count or len(offset_blob) != len(self.offsets) * 4:
             raise MalieArchiveError("The encrypted LIBP metadata dimensions changed unexpectedly.")
 
-        encrypted_prefix = bytearray(len(clear_prefix))
-        for block_offset in range(0, len(clear_prefix), 16):
-            encrypted_prefix[block_offset:block_offset + 16] = encrypt_malie_block(
-                clear_prefix[block_offset:block_offset + 16],
-                block_offset,
-                self.profile,
-            )
+        encrypted_prefix = _bulk_encrypt(bytes(clear_prefix), 0, self.profile)
 
         target.parent.mkdir(parents=True, exist_ok=True)
         temporary_path: Path | None = None
@@ -871,22 +854,13 @@ class EncryptedMalieArchive:
                     gap_position = destination.tell()
                     if gap_size % 16:
                         raise MalieArchiveError("Encrypted LIBP append padding is not block aligned.")
-                    for gap_offset in range(0, gap_size, 16):
-                        destination.write(encrypt_malie_block(
-                            b"\0" * 16,
-                            gap_position + gap_offset,
-                            self.profile,
-                        ))
+                    if gap_size:
+                        destination.write(_bulk_encrypt(b"\0" * gap_size, gap_position, self.profile))
                     padded_size = self._align_up(len(data), self.profile.alignment)
                     padded = data + b"\0" * (padded_size - len(data))
                     if len(padded) % 16:
                         raise MalieArchiveError("A replacement EXEC payload is not block aligned after padding.")
-                    for block_offset in range(0, len(padded), 16):
-                        destination.write(encrypt_malie_block(
-                            padded[block_offset:block_offset + 16],
-                            expected_position + block_offset,
-                            self.profile,
-                        ))
+                    destination.write(_bulk_encrypt(padded, expected_position, self.profile))
 
                 destination.flush()
                 os.fsync(destination.fileno())

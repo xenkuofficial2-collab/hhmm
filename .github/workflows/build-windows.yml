@@ -45,57 +45,10 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "10.0.x"
-      - name: Checkout pinned GARbro source
-        uses: actions/checkout@v4
-        with:
-          repository: morkt/GARbro
-          ref: b09ee4570ccb1daf6ac56710ee8934dc0b8baeb0
-          path: external/GARbro
-          persist-credentials: false
-      - uses: microsoft/setup-msbuild@v2
-      - uses: NuGet/setup-nuget@v2
       - name: Install Python app and build tools
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e . pytest pyinstaller
-      - name: Restore and build GARbro archive readers
-        shell: pwsh
-        run: |
-          # GARbro's legacy projects import this file even when packages.config has
-          # already been restored by NuGet.exe. Supply an empty shim rather than
-          # requiring the obsolete NuGet.targets bootstrap.
-          New-Item -ItemType Directory -Force external/GARbro/.nuget | Out-Null
-          Set-Content -Path external/GARbro/.nuget/NuGet.targets -Value '<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003" />' -Encoding utf8NoBOM
-          nuget restore external/GARbro/GARbro.sln -PackagesDirectory external/GARbro/packages -NonInteractive -Verbosity quiet
-          msbuild external/GARbro/ArcFormats/ArcFormats.csproj /m /p:Configuration=Release /p:TargetFrameworkVersion=v4.8 /p:PreBuildEvent= /verbosity:minimal
-      - name: Build KotoBridge GARbro host
-        shell: pwsh
-        run: |
-          $garbroBin = Join-Path $env:GITHUB_WORKSPACE "external\GARbro\bin\Release"
-          dotnet build native/KotoBridge.GARbroHost/KotoBridge.GARbroHost.csproj --configuration Release --output build/garbro-host "-p:GarbroBinDir=$garbroBin"
-          New-Item -ItemType Directory -Force build/garbro-host | Out-Null
-          Copy-Item -Path "$garbroBin\*" -Destination build/garbro-host -Recurse -Force
-      - name: Validate GARbro runtime with synthetic LIB archive
-        shell: pwsh
-        run: |
-          $fixture = Join-Path $env:RUNNER_TEMP "kotobridge-garbro-synthetic.lib"
-          $manifest = Join-Path $env:RUNNER_TEMP "kotobridge-garbro-manifest.json"
-          $expected = Join-Path $env:RUNNER_TEMP "kotobridge-garbro-expected.bin"
-          $output = Join-Path $env:RUNNER_TEMP "kotobridge-garbro-output"
-          python scripts/create_garbro_lib_fixture.py $fixture $manifest $expected
-          $garbroHostExe = "build/garbro-host/KotoBridge.GARbroHost.exe"
-          $catalog = & $garbroHostExe catalog | ConvertFrom-Json
-          if (-not $catalog.success -or $catalog.archive_format_count -lt 100) { throw "GARbro reader catalog did not load: $($catalog.error)" }
-          $inspection = & $garbroHostExe inspect $fixture | ConvertFrom-Json
-          if (-not $inspection.success -or $inspection.format.tag -ne "LIB" -or $inspection.entry_count -ne 1) { throw "GARbro could not inspect the synthetic LIB fixture: $($inspection.error)" }
-          $extract = & $garbroHostExe extract-selected $fixture $output $manifest | ConvertFrom-Json
-          if (-not $extract.success -or $extract.files_extracted -ne 1) { throw "GARbro selected-entry extraction failed: $($extract.error)" }
-          $actualHash = (Get-FileHash -Algorithm SHA256 (Join-Path $output "exec.dat")).Hash
-          $expectedHash = (Get-FileHash -Algorithm SHA256 $expected).Hash
-          if ($actualHash -ne $expectedHash) { throw "GARbro selected-entry extraction changed the fixture bytes." }
-          Write-Host "GARbro runtime passed: $($catalog.archive_format_count) archive readers loaded; LIB listing and selected-entry extraction passed."
-          Remove-Item -Force -ErrorAction SilentlyContinue $fixture,$manifest,$expected
-          Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $output
       - name: Build bundled native engine runtime
         run: dotnet publish native/KotoBridge.EngineHost/KotoBridge.EngineHost.csproj --configuration Release --runtime win-x64 --self-contained true --output build/native
       - name: Verify bundled native engine catalog
@@ -141,11 +94,6 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force dist/KotoBridge/native | Out-Null
           Copy-Item -Path build/native/* -Destination dist/KotoBridge/native -Recurse -Force
-      - name: Bundle GARbro archive runtime inside the app
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force dist/KotoBridge/garbro | Out-Null
-          Copy-Item -Path build/garbro-host/* -Destination dist/KotoBridge/garbro -Recurse -Force
       - name: Copy application and third-party license notices
         shell: pwsh
         run: |
@@ -155,7 +103,6 @@ jobs:
           Copy-Item licenses/GARBRO-MALIE-REFERENCE-NOTICE.md dist/KotoBridge/licenses/GARBRO-MALIE-REFERENCE-NOTICE.md -Force
           Copy-Item licenses/GARBRO-LICENSE.txt dist/KotoBridge/licenses/GARBRO-LICENSE.txt -Force
           Copy-Item licenses/GARBRO-NOTICE.md dist/KotoBridge/licenses/GARBRO-NOTICE.md -Force
-          Copy-Item licenses/GARBRO-RUNTIME-NOTICE.md dist/KotoBridge/licenses/GARBRO-RUNTIME-NOTICE.md -Force
           Copy-Item native/KotoBridge.EngineCore/UPSTREAM-LICENSE.txt dist/KotoBridge/licenses/ENGINECORE-UPSTREAM-LICENSE.txt -Force
           Copy-Item native/KotoBridge.EngineCore/UPSTREAM-NOTICE.md dist/KotoBridge/licenses/ENGINECORE-UPSTREAM-NOTICE.md -Force
           Copy-Item native/KotoBridge.EngineCore/Malie/MseLib/MSE-LICENSE.txt dist/KotoBridge/licenses/MALIE-MSE-LICENSE.txt -Force

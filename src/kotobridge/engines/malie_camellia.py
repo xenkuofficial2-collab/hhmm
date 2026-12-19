@@ -335,7 +335,9 @@ def transform_file(source: Path, destination: Path, profile: MalieCamelliaProfil
     if size == 0 or size % _BLOCK_SIZE:
         raise ValueError("Encrypted Malie archive size must be a non-zero multiple of 16 bytes.")
 
-    worker = decrypt_block if decrypt else encrypt_block
+    from kotobridge.engines.malie_bulk import decrypt_range, encrypt_range
+
+    worker = decrypt_range if decrypt else encrypt_range
     destination.parent.mkdir(parents=True, exist_ok=True)
     with source.open("rb") as input_stream, destination.open("xb") as output_stream:
         offset = 0
@@ -345,12 +347,7 @@ def transform_file(source: Path, destination: Path, profile: MalieCamelliaProfil
                 raise OSError("Unexpected end of Malie archive while transforming.")
             if len(chunk) % _BLOCK_SIZE:
                 raise ValueError("A Malie transform chunk was not 16-byte aligned.")
-            transformed = bytearray(len(chunk))
-            for index in range(0, len(chunk), _BLOCK_SIZE):
-                transformed[index:index + _BLOCK_SIZE] = worker(
-                    chunk[index:index + _BLOCK_SIZE], offset + index, profile
-                )
-            output_stream.write(transformed)
+            output_stream.write(worker(chunk, offset, profile))
             offset += len(chunk)
         output_stream.flush()
         os.fsync(output_stream.fileno())

@@ -246,7 +246,19 @@ internal static class MalieVmProtocol
 
     private static MSEScript ParseAndVerifyOriginal(byte[] data, string label)
     {
-        var script = new MSEScript(data);
+        MSEScript script;
+        try
+        {
+            script = new MSEScript(data);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            int head = Math.Min(32, data.Length);
+            string headHex = BitConverter.ToString(data, 0, head).Replace('-', ' ');
+            string detail = string.IsNullOrWhiteSpace(ex.Message) ? ex.GetType().Name : ex.Message;
+            throw new InvalidDataException(
+                $"The {label} ({data.Length:N0} bytes, first {head} bytes: {headHex}) could not be read as a Malie VM script: {detail}", ex);
+        }
         byte[] roundTrip = script.Save();
         if (!roundTrip.SequenceEqual(data))
             throw new InvalidDataException(
