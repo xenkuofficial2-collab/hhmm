@@ -32,7 +32,8 @@ def _encrypt_range(clear: bytes, offset: int = 0) -> bytes:
     )
 
 
-def build_encrypted_libp(files: list[tuple[str, bytes]], *, trim_final_padding: bool = False) -> bytes:
+def build_encrypted_libp(files: list[tuple[str, bytes]], *, trim_final_padding: bool = False, alignment: int | None = None) -> bytes:
+    alignment = alignment or KAMINOYU_PROFILE.alignment
     assert files
     assert len(files) + 1 <= 100_000
     record_count = len(files) + 1
@@ -59,7 +60,7 @@ def build_encrypted_libp(files: list[tuple[str, bytes]], *, trim_final_padding: 
         struct.pack_into("<I", record, 0x1C, len(payload))
         records.append(record)
         offsets.append(cursor_units)
-        full_padding = _align(len(payload), KAMINOYU_PROFILE.alignment)
+        full_padding = _align(len(payload), alignment)
         stored_padding = (
             _align(len(payload), 16)
             if trim_final_padding and file_number == len(files) - 1
@@ -71,7 +72,7 @@ def build_encrypted_libp(files: list[tuple[str, bytes]], *, trim_final_padding: 
     index_data = b"".join(records)
     offset_data = b"".join(struct.pack("<I", value) for value in offsets)
     raw_end = 16 + len(index_data) + len(offset_data)
-    data_base = _align(raw_end, KAMINOYU_PROFILE.alignment)
+    data_base = _align(raw_end, alignment)
     total_size = (
         data_base + payloads[-1][0] + payloads[-1][2]
         if trim_final_padding and payloads
@@ -377,3 +378,37 @@ def test_kaminoyu_scanner_accepts_profile_validated_encrypted_libu(tmp_path: Pat
     assert isinstance(archive, EncryptedMalieLibUArchive)
     assert exec_names == ["data/exec.dat"]
     assert archive.read_entry("data/exec.dat") == b"script"
+
+
+@pytest.mark.parametrize("real_alignment", [0x400, 0x2000, 0x10000])
+def test_data_alignment_is_inferred_when_key_matches_but_alignment_differs(tmp_path, real_alignment):
+    files = [
+        ("a.ogg", b"OggS" + bytes(range(256)) * 9),
+        ("b.png", b"\x89PNG\r\n\x1a\n" + b"\x01" * 3000),
+        ("exec.dat", b"EXEC-PAYLOAD" * 400),
+    ]
+    blob = build_encrypted_libp(files, alignment=real_alignment)
+    path = tmp_path / "data1.dat"
+    path.write_bytes(blob)
+    archive = EncryptedMalieArchive.open(path, KAMINOYU_PROFILE)
+    assert archive.profile.alignment == real_alignment
+    assert archive.read_entry("exec.dat") == files[2][1]
+    assert archive.read_entry("a.ogg") == files[0][1]
+    assert archive.alignment_inferred is (real_alignment != KAMINOYU_PROFILE.alignment)
+
+
+def test_wrong_key_still_fails_fast(tmp_path):
+    path = tmp_path / "junk.dat"
+    path.write_bytes(bytes(range(256)) * 16)
+    with pytest.raises(MalieArchiveError, match="did not decrypt to a Malie LIBP signature"):
+        EncryptedMalieArchive.open(path, KAMINOYU_PROFILE)
+
+
+def test_failure_message_reports_layout_numbers(tmp_path):
+    blob = bytearray(build_encrypted_libp([("a.ogg", b"OggS" + b"\0" * 5000), ("b.ogg", b"OggS" + b"\0" * 5000)]))
+    path = tmp_path / "cut.dat"
+    path.write_bytes(bytes(blob[: len(blob) // 2 // 16 * 16 + 16]))   # truncated archive
+    with pytest.raises(MalieArchiveError) as caught:
+        EncryptedMalieArchive.open(path, KAMINOYU_PROFILE)
+    text = str(caught.value)
+    assert "Layout:" in text and "past EOF" in text and "data base" in text

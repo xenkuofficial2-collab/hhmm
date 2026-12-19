@@ -478,6 +478,7 @@ class EncryptedMalieArchive:
         self.header_data = bytes(header_data)
         self.index_data = bytes(index_data)
         self.offsets = list(offsets)
+        self.alignment_inferred = False
         self._index_count = len(index_data) // 0x20
         self._files: dict[str, _EncryptedLibPEntry] = {}
         for entry in self._walk_files(root):
@@ -528,8 +529,114 @@ class EncryptedMalieArchive:
             raise MalieArchiveError("An encrypted Malie LIBP entry name is not valid Shift-JIS.") from exc
         return MalieArchive._validate_leaf_name(name)
 
+    # Known payload signatures, used to prove that a candidate data alignment is the real one.
+    _MAGIC_BY_SUFFIX = {
+        ".ogg": b"OggS", ".png": b"\x89PNG", ".wav": b"RIFF", ".jpg": b"\xff\xd8", ".jpeg": b"\xff\xd8",
+        ".bmp": b"BM", ".psb": b"PSB", ".mp4": None, ".webp": b"RIFF",
+    }
+    _ALIGNMENT_CANDIDATES = tuple(1 << shift for shift in range(10, 21))  # 1 KiB .. 1 MiB
+
+    @classmethod
+    def _signature_score(cls, archive: "EncryptedMalieArchive") -> tuple[int, int]:
+        """Return (checked, matched) for up to 24 payloads with a well-known signature."""
+        checked = matched = 0
+        with archive.path.open("rb") as stream:
+            for entry in archive._files.values():
+                expected = cls._MAGIC_BY_SUFFIX.get(Path(entry.name).suffix.casefold())
+                if not expected or entry.size < len(expected):
+                    continue
+                head = cls._decrypt_range(stream, archive.file_size, entry.data_offset, len(expected), archive.profile, entry.internal_path)
+                checked += 1
+                matched += head == expected
+                if checked >= 24:
+                    break
+        return checked, matched
+
     @classmethod
     def open(cls, path: Path, profile: MalieProfile) -> "EncryptedMalieArchive":
+        """Open with ``profile``; if the data does not line up, infer the real data alignment.
+
+        A title's key can be right while its data alignment differs from the bundled scheme.
+        That shifts every file, so entries run past the end of the archive or decrypt to junk.
+        A candidate alignment is accepted only when every entry fits *and* the decrypted
+        payload signatures (OggS, PNG, RIFF, ...) match.
+        """
+        import dataclasses
+
+        first_error: MalieArchiveError | None = None
+        tried: list[int] = []
+        alignments = [profile.alignment] + [a for a in cls._ALIGNMENT_CANDIDATES if a != profile.alignment]
+        for alignment in alignments:
+            candidate = profile if alignment == profile.alignment else dataclasses.replace(profile, alignment=alignment)
+            try:
+                archive = cls._open_exact(path, candidate)
+            except MalieArchiveError as exc:
+                if first_error is None:
+                    first_error = exc
+                    if "did not decrypt to a Malie LIBP signature" in str(exc):
+                        raise  # wrong key: alignment cannot help
+                tried.append(alignment)
+                continue
+            checked, matched = cls._signature_score(archive)
+            if checked == 0 or matched * 2 >= checked:
+                archive.alignment_inferred = alignment != profile.alignment
+                return archive
+            tried.append(alignment)
+            if first_error is None:
+                first_error = MalieArchiveError(
+                    f"Decrypted file signatures do not match with data alignment 0x{alignment:X} ({matched}/{checked})."
+                )
+        assert first_error is not None
+        layout = cls.describe_layout(path, profile)
+        raise MalieArchiveError(
+            f"{first_error}{layout} (also tried data alignments "
+            + ", ".join(f"0x{a:X}" for a in tried[1:]) + "; none produced entries that fit the file with valid signatures.)"
+        ) from first_error
+
+    @classmethod
+    def describe_layout(cls, path: Path, profile: MalieProfile) -> str:
+        """Best-effort numbers about a LIBP index, for error reports (never raises)."""
+        try:
+            size = path.stat().st_size
+            with path.open("rb") as stream:
+                header = cls._decrypt_range(stream, size, 0, 16, profile, "header")
+                if header[:4] != b"LIBP":
+                    return ""
+                index_count, offset_count = struct.unpack_from("<II", header, 4)
+                if not (0 < index_count <= MAX_DIRECTORY_ENTRIES and offset_count <= MAX_DIRECTORY_ENTRIES):
+                    return ""
+                index = cls._decrypt_range(stream, size, 16, index_count * 0x20, profile, "index")
+                raw_offsets = cls._decrypt_range(stream, size, 16 + index_count * 0x20, offset_count * 4, profile, "offsets")
+            offsets = struct.unpack(f"<{offset_count}I", raw_offsets)
+            raw_end = 16 + index_count * 0x20 + offset_count * 4
+            base = cls._align_up(raw_end, profile.alignment)
+            files = outside = starts_outside = 0
+            max_overshoot = 0
+            furthest_end = 0
+            for i in range(index_count):
+                record = index[i * 0x20:(i + 1) * 0x20]
+                flags, off_index, entry_size = struct.unpack_from("<III", record, 0x14)
+                if not flags & 0x30000 or off_index >= len(offsets):
+                    continue
+                files += 1
+                start = base + (offsets[off_index] << 10)
+                end = start + entry_size
+                furthest_end = max(furthest_end, end)
+                if end > size:
+                    outside += 1
+                    max_overshoot = max(max_overshoot, end - size)
+                    starts_outside += start >= size
+            return (
+                f"\n      Layout: file {size:,} bytes; {files:,} files, index end 0x{raw_end:X}, data base 0x{base:X} "
+                f"(alignment 0x{profile.alignment:X}); {outside:,} files end past EOF "
+                f"({starts_outside:,} start past EOF), max overshoot {max_overshoot:,} bytes; "
+                f"data would end at {furthest_end:,} bytes"
+            )
+        except Exception:
+            return ""
+
+    @classmethod
+    def _open_exact(cls, path: Path, profile: MalieProfile) -> "EncryptedMalieArchive":
         source = path.expanduser().resolve()
         if not source.is_file() or source.is_symlink():
             raise MalieArchiveError("An encrypted Malie archive must be a regular, non-linked file.")
