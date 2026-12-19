@@ -1,0 +1,6 @@
+PySide6-Essentials>=6.7
+requests>=2.32
+numpy>=1.26
+keyring>=25.0
+# Optional offline engine:
+# argostranslate>=1.9

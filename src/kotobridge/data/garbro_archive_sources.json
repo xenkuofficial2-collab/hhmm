@@ -1,0 +1,2498 @@
+{
+  "upstream": "morkt/GARbro",
+  "upstream_branch": "master",
+  "purpose": "Source-module inventory only. It is not a runtime list of successfully loadable archive readers.",
+  "generated_from": "ArcFormats/ArcFormats.csproj Compile Include entries whose filenames begin with Arc",
+  "handlers": [
+    {
+      "engine_family": "Abel",
+      "handler_module": "ArcARC",
+      "source_file": "Abel/ArcARC.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Abel/ArcARC.cs"
+    },
+    {
+      "engine_family": "Abel",
+      "handler_module": "ArcBIN",
+      "source_file": "Abel/ArcBIN.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Abel/ArcBIN.cs"
+    },
+    {
+      "engine_family": "Abel",
+      "handler_module": "ArcFPK",
+      "source_file": "Abel/ArcFPK.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Abel/ArcFPK.cs"
+    },
+    {
+      "engine_family": "Abogado",
+      "handler_module": "ArcDSK",
+      "source_file": "Abogado/ArcDSK.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Abogado/ArcDSK.cs"
+    },
+    {
+      "engine_family": "Abogado",
+      "handler_module": "ArcPAK",
+      "source_file": "Abogado/ArcPAK.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Abogado/ArcPAK.cs"
+    },
+    {
+      "engine_family": "Actgs",
+      "handler_module": "ArcCG",
+      "source_file": "Actgs/ArcCG.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Actgs/ArcCG.cs"
+    },
+    {
+      "engine_family": "Actgs",
+      "handler_module": "ArcDAT",
+      "source_file": "Actgs/ArcDAT.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Actgs/ArcDAT.cs"
+    },
+    {
+      "engine_family": "ActiveSoft",
+      "handler_module": "ArcADPACK",
+      "source_file": "ActiveSoft/ArcADPACK.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/ActiveSoft/ArcADPACK.cs"
+    },
+    {
+      "engine_family": "Adobe",
+      "handler_module": "ArcAIR",
+      "source_file": "Adobe/ArcAIR.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Adobe/ArcAIR.cs"
+    },
+    {
+      "engine_family": "Ads",
+      "handler_module": "ArcPAC",
+      "source_file": "Ads/ArcPAC.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Ads/ArcPAC.cs"
+    },
+    {
+      "engine_family": "Ads",
+      "handler_module": "ArcPOG",
+      "source_file": "Ads/ArcPOG.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Ads/ArcPOG.cs"
+    },
+    {
+      "engine_family": "AdvDx",
+      "handler_module": "ArcPKD",
+      "source_file": "AdvDx/ArcPKD.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/AdvDx/ArcPKD.cs"
+    },
+    {
+      "engine_family": "AdvScripter",
+      "handler_module": "ArcPAK",
+      "source_file": "AdvScripter/ArcPAK.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/AdvScripter/ArcPAK.cs"
+    },
+    {
+      "engine_family": "AdvSys",
+      "handler_module": "ArcAdvSys3",
+      "source_file": "AdvSys/ArcAdvSys3.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/AdvSys/ArcAdvSys3.cs"
+    },
+    {
+      "engine_family": "AdvSys",
+      "handler_module": "ArcAdvSysT",
+      "source_file": "AdvSys/ArcAdvSysT.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/AdvSys/ArcAdvSysT.cs"
+    },
+    {
+      "engine_family": "AdvSys",
+      "handler_module": "ArcGR2",
+      "source_file": "AdvSys/ArcGR2.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/AdvSys/ArcGR2.cs"
+    },
+    {
+      "engine_family": "Ail",
+      "handler_module": "ArcAil",
+      "source_file": "Ail/ArcAil.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Ail/ArcAil.cs"
+    },
+    {
+      "engine_family": "Ail",
+      "handler_module": "ArcLNK2",
+      "source_file": "Ail/ArcLNK2.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Ail/ArcLNK2.cs"
+    },
+    {
+      "engine_family": "Aims",
+      "handler_module": "ArcPACK",
+      "source_file": "Aims/ArcPACK.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Aims/ArcPACK.cs"
+    },
+    {
+      "engine_family": "AIRNovel",
+      "handler_module": "ArcAIR",
+      "source_file": "AIRNovel/ArcAIR.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/AIRNovel/ArcAIR.cs"
+    },
+    {
+      "engine_family": "AliceSoft",
+      "handler_module": "ArcAAR",
+      "source_file": "AliceSoft/ArcAAR.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/AliceSoft/ArcAAR.cs"
+    },
+    {
+      "engine_family": "AliceSoft",
+      "handler_module": "ArcAFA",
+      "source_file": "AliceSoft/ArcAFA.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/AliceSoft/ArcAFA.cs"
+    },
+    {
+      "engine_family": "AliceSoft",
+      "handler_module": "ArcALD",
+      "source_file": "AliceSoft/ArcALD.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/AliceSoft/ArcALD.cs"
+    },
+    {
+      "engine_family": "AliceSoft",
+      "handler_module": "ArcALK",
+      "source_file": "AliceSoft/ArcALK.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/AliceSoft/ArcALK.cs"
+    },
+    {
+      "engine_family": "Amaterasu",
+      "handler_module": "ArcAMI",
+      "source_file": "Amaterasu/ArcAMI.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Amaterasu/ArcAMI.cs"
+    },
+    {
+      "engine_family": "AnimeGameSystem",
+      "handler_module": "ArcANI",
+      "source_file": "AnimeGameSystem/ArcANI.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/AnimeGameSystem/ArcANI.cs"
+    },
+    {
+      "engine_family": "AnimeGameSystem",
+      "handler_module": "ArcDAT",
+      "source_file": "AnimeGameSystem/ArcDAT.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/AnimeGameSystem/ArcDAT.cs"
+    },
+    {
+      "engine_family": "Ankh",
+      "handler_module": "ArcDAT",
+      "source_file": "Ankh/ArcDAT.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Ankh/ArcDAT.cs"
+    },
+    {
+      "engine_family": "Ankh",
+      "handler_module": "ArcGRP",
+      "source_file": "Ankh/ArcGRP.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Ankh/ArcGRP.cs"
+    },
+    {
+      "engine_family": "Antique",
+      "handler_module": "ArcDAT",
+      "source_file": "Antique/ArcDAT.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Antique/ArcDAT.cs"
+    },
+    {
+      "engine_family": "Aoi",
+      "handler_module": "ArcBOX",
+      "source_file": "Aoi/ArcBOX.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Aoi/ArcBOX.cs"
+    },
+    {
+      "engine_family": "Aoi",
+      "handler_module": "ArcVFS",
+      "source_file": "Aoi/ArcVFS.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Aoi/ArcVFS.cs"
+    },
+    {
+      "engine_family": "Apricot",
+      "handler_module": "ArcDAT",
+      "source_file": "Apricot/ArcDAT.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Apricot/ArcDAT.cs"
+    },
+    {
+      "engine_family": "General",
+      "handler_module": "ArcARCX",
+      "source_file": "ArcARCX.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/ArcARCX.cs"
+    },
+    {
+      "engine_family": "General",
+      "handler_module": "ArcAST",
+      "source_file": "ArcAST.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/ArcAST.cs"
+    },
+    {
+      "engine_family": "General",
+      "handler_module": "ArcAVC",
+      "source_file": "ArcAVC.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/ArcAVC.cs"
+    },
+    {
+      "engine_family": "General",
+      "handler_module": "ArcCommon",
+      "source_file": "ArcCommon.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/ArcCommon.cs"
+    },
+    {
+      "engine_family": "General",
+      "handler_module": "ArcIKS",
+      "source_file": "ArcIKS.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/ArcIKS.cs"
+    },
+    {
+      "engine_family": "General",
+      "handler_module": "ArcPACKDAT",
+      "source_file": "ArcPACKDAT.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/ArcPACKDAT.cs"
+    },
+    {
+      "engine_family": "General",
+      "handler_module": "ArcSPack",
+      "source_file": "ArcSPack.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/ArcSPack.cs"
+    },
+    {
+      "engine_family": "Artemis",
+      "handler_module": "ArcMJA",
+      "source_file": "Artemis/ArcMJA.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Artemis/ArcMJA.cs"
+    },
+    {
+      "engine_family": "Artemis",
+      "handler_module": "ArcPFS",
+      "source_file": "Artemis/ArcPFS.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Artemis/ArcPFS.cs"
+    },
+    {
+      "engine_family": "Astronauts",
+      "handler_module": "ArcGXP",
+      "source_file": "Astronauts/ArcGXP.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Astronauts/ArcGXP.cs"
+    },
+    {
+      "engine_family": "AZSys",
+      "handler_module": "ArcAZSys",
+      "source_file": "AZSys/ArcAZSys.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/AZSys/ArcAZSys.cs"
+    },
+    {
+      "engine_family": "AZSys",
+      "handler_module": "ArcEncrypted",
+      "source_file": "AZSys/ArcEncrypted.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/AZSys/ArcEncrypted.cs"
+    },
+    {
+      "engine_family": "Banana",
+      "handler_module": "ArcPK",
+      "source_file": "Banana/ArcPK.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Banana/ArcPK.cs"
+    },
+    {
+      "engine_family": "Basil",
+      "handler_module": "ArcMIF",
+      "source_file": "Basil/ArcMIF.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Basil/ArcMIF.cs"
+    },
+    {
+      "engine_family": "BellDa",
+      "handler_module": "ArcDAT",
+      "source_file": "BellDa/ArcDAT.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/BellDa/ArcDAT.cs"
+    },
+    {
+      "engine_family": "Bishop",
+      "handler_module": "ArcBSA",
+      "source_file": "Bishop/ArcBSA.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Bishop/ArcBSA.cs"
+    },
+    {
+      "engine_family": "Bishop",
+      "handler_module": "ArcBSC",
+      "source_file": "Bishop/ArcBSC.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Bishop/ArcBSC.cs"
+    },
+    {
+      "engine_family": "Bishop",
+      "handler_module": "ArcPK",
+      "source_file": "Bishop/ArcPK.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Bishop/ArcPK.cs"
+    },
+    {
+      "engine_family": "BlackCyc",
+      "handler_module": "ArcGPK",
+      "source_file": "BlackCyc/ArcGPK.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/BlackCyc/ArcGPK.cs"
+    },
+    {
+      "engine_family": "BlackCyc",
+      "handler_module": "ArcVPK",
+      "source_file": "BlackCyc/ArcVPK.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/BlackCyc/ArcVPK.cs"
+    },
+    {
+      "engine_family": "BlackRainbow",
+      "handler_module": "ArcADS",
+      "source_file": "BlackRainbow/ArcADS.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/BlackRainbow/ArcADS.cs"
+    },
+    {
+      "engine_family": "BlackRainbow",
+      "handler_module": "ArcCCF",
+      "source_file": "BlackRainbow/ArcCCF.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/BlackRainbow/ArcCCF.cs"
+    },
+    {
+      "engine_family": "BlackRainbow",
+      "handler_module": "ArcDAT",
+      "source_file": "BlackRainbow/ArcDAT.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/BlackRainbow/ArcDAT.cs"
+    },
+    {
+      "engine_family": "BlackRainbow",
+      "handler_module": "ArcDX",
+      "source_file": "BlackRainbow/ArcDX.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/BlackRainbow/ArcDX.cs"
+    },
+    {
+      "engine_family": "BlackRainbow",
+      "handler_module": "ArcGSP",
+      "source_file": "BlackRainbow/ArcGSP.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/BlackRainbow/ArcGSP.cs"
+    },
+    {
+      "engine_family": "BlackRainbow",
+      "handler_module": "ArcIMP",
+      "source_file": "BlackRainbow/ArcIMP.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/BlackRainbow/ArcIMP.cs"
+    },
+    {
+      "engine_family": "BlackRainbow",
+      "handler_module": "ArcPAK",
+      "source_file": "BlackRainbow/ArcPAK.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/BlackRainbow/ArcPAK.cs"
+    },
+    {
+      "engine_family": "BlackRainbow",
+      "handler_module": "ArcSPPAK",
+      "source_file": "BlackRainbow/ArcSPPAK.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/BlackRainbow/ArcSPPAK.cs"
+    },
+    {
+      "engine_family": "BlueGale",
+      "handler_module": "ArcSNN",
+      "source_file": "BlueGale/ArcSNN.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/BlueGale/ArcSNN.cs"
+    },
+    {
+      "engine_family": "Bonk",
+      "handler_module": "ArcPACK",
+      "source_file": "Bonk/ArcPACK.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Bonk/ArcPACK.cs"
+    },
+    {
+      "engine_family": "Cadath",
+      "handler_module": "ArcDAF",
+      "source_file": "Cadath/ArcDAF.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Cadath/ArcDAF.cs"
+    },
+    {
+      "engine_family": "Cadath",
+      "handler_module": "ArcKAR",
+      "source_file": "Cadath/ArcKAR.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Cadath/ArcKAR.cs"
+    },
+    {
+      "engine_family": "CaramelBox",
+      "handler_module": "ArcARC3",
+      "source_file": "CaramelBox/ArcARC3.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/CaramelBox/ArcARC3.cs"
+    },
+    {
+      "engine_family": "CaramelBox",
+      "handler_module": "ArcARC4",
+      "source_file": "CaramelBox/ArcARC4.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/CaramelBox/ArcARC4.cs"
+    },
+    {
+      "engine_family": "Carriere",
+      "handler_module": "ArcARC",
+      "source_file": "Carriere/ArcARC.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Carriere/ArcARC.cs"
+    },
+    {
+      "engine_family": "CatSystem",
+      "handler_module": "ArcDAT",
+      "source_file": "CatSystem/ArcDAT.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/CatSystem/ArcDAT.cs"
+    },
+    {
+      "engine_family": "CatSystem",
+      "handler_module": "ArcHG2",
+      "source_file": "CatSystem/ArcHG2.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/CatSystem/ArcHG2.cs"
+    },
+    {
+      "engine_family": "CatSystem",
+      "handler_module": "ArcHG3",
+      "source_file": "CatSystem/ArcHG3.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/CatSystem/ArcHG3.cs"
+    },
+    {
+      "engine_family": "CatSystem",
+      "handler_module": "ArcINT",
+      "source_file": "CatSystem/ArcINT.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/CatSystem/ArcINT.cs"
+    },
+    {
+      "engine_family": "CDPA",
+      "handler_module": "ArcPACK",
+      "source_file": "CDPA/ArcPACK.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/CDPA/ArcPACK.cs"
+    },
+    {
+      "engine_family": "Cherry",
+      "handler_module": "ArcCherry",
+      "source_file": "Cherry/ArcCherry.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Cherry/ArcCherry.cs"
+    },
+    {
+      "engine_family": "Cherry",
+      "handler_module": "ArcMyk",
+      "source_file": "Cherry/ArcMyk.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Cherry/ArcMyk.cs"
+    },
+    {
+      "engine_family": "Circus",
+      "handler_module": "ArcCircus",
+      "source_file": "Circus/ArcCircus.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Circus/ArcCircus.cs"
+    },
+    {
+      "engine_family": "Circus",
+      "handler_module": "ArcCRM",
+      "source_file": "Circus/ArcCRM.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Circus/ArcCRM.cs"
+    },
+    {
+      "engine_family": "Circus",
+      "handler_module": "ArcPCK",
+      "source_file": "Circus/ArcPCK.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Circus/ArcPCK.cs"
+    },
+    {
+      "engine_family": "Circus",
+      "handler_module": "ArcValkyrieComplex",
+      "source_file": "Circus/ArcValkyrieComplex.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Circus/ArcValkyrieComplex.cs"
+    },
+    {
+      "engine_family": "ClickTeam",
+      "handler_module": "ArcMF",
+      "source_file": "ClickTeam/ArcMF.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/ClickTeam/ArcMF.cs"
+    },
+    {
+      "engine_family": "Cmvs",
+      "handler_module": "ArcCPZ",
+      "source_file": "Cmvs/ArcCPZ.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Cmvs/ArcCPZ.cs"
+    },
+    {
+      "engine_family": "Cmvs",
+      "handler_module": "ArcCPZ1",
+      "source_file": "Cmvs/ArcCPZ1.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Cmvs/ArcCPZ1.cs"
+    },
+    {
+      "engine_family": "Cmvs",
+      "handler_module": "ArcCPZ2",
+      "source_file": "Cmvs/ArcCPZ2.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Cmvs/ArcCPZ2.cs"
+    },
+    {
+      "engine_family": "Cmvs",
+      "handler_module": "ArcPBZ",
+      "source_file": "Cmvs/ArcPBZ.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Cmvs/ArcPBZ.cs"
+    },
+    {
+      "engine_family": "Cri",
+      "handler_module": "ArcAFS",
+      "source_file": "Cri/ArcAFS.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Cri/ArcAFS.cs"
+    },
+    {
+      "engine_family": "Cri",
+      "handler_module": "ArcCPK",
+      "source_file": "Cri/ArcCPK.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Cri/ArcCPK.cs"
+    },
+    {
+      "engine_family": "Cri",
+      "handler_module": "ArcSPC",
+      "source_file": "Cri/ArcSPC.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Cri/ArcSPC.cs"
+    },
+    {
+      "engine_family": "Cromwell",
+      "handler_module": "ArcPAK",
+      "source_file": "Cromwell/ArcPAK.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Cromwell/ArcPAK.cs"
+    },
+    {
+      "engine_family": "Crowd",
+      "handler_module": "ArcPCK",
+      "source_file": "Crowd/ArcPCK.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Crowd/ArcPCK.cs"
+    },
+    {
+      "engine_family": "CsWare",
+      "handler_module": "ArcARC2",
+      "source_file": "CsWare/ArcARC2.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/CsWare/ArcARC2.cs"
+    },
+    {
+      "engine_family": "CsWare",
+      "handler_module": "ArcDAT",
+      "source_file": "CsWare/ArcDAT.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/CsWare/ArcDAT.cs"
+    },
+    {
+      "engine_family": "CsWare",
+      "handler_module": "ArcPCS",
+      "source_file": "CsWare/ArcPCS.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/CsWare/ArcPCS.cs"
+    },
+    {
+      "engine_family": "Cyberworks",
+      "handler_module": "ArcApp",
+      "source_file": "Cyberworks/ArcApp.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Cyberworks/ArcApp.cs"
+    },
+    {
+      "engine_family": "Cyberworks",
+      "handler_module": "ArcDAT",
+      "source_file": "Cyberworks/ArcDAT.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Cyberworks/ArcDAT.cs"
+    },
+    {
+      "engine_family": "Cyberworks",
+      "handler_module": "ArcP8",
+      "source_file": "Cyberworks/ArcP8.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Cyberworks/ArcP8.cs"
+    },
+    {
+      "engine_family": "Dac",
+      "handler_module": "ArcDPK",
+      "source_file": "Dac/ArcDPK.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Dac/ArcDPK.cs"
+    },
+    {
+      "engine_family": "DaiSystem",
+      "handler_module": "ArcPAC",
+      "source_file": "DaiSystem/ArcPAC.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/DaiSystem/ArcPAC.cs"
+    },
+    {
+      "engine_family": "DDSystem",
+      "handler_module": "ArcDDP",
+      "source_file": "DDSystem/ArcDDP.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/DDSystem/ArcDDP.cs"
+    },
+    {
+      "engine_family": "Debonosu",
+      "handler_module": "ArcPAK",
+      "source_file": "Debonosu/ArcPAK.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Debonosu/ArcPAK.cs"
+    },
+    {
+      "engine_family": "DenSDK",
+      "handler_module": "ArcDAF",
+      "source_file": "DenSDK/ArcDAF.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/DenSDK/ArcDAF.cs"
+    },
+    {
+      "engine_family": "DigitalWorks",
+      "handler_module": "ArcBIN",
+      "source_file": "DigitalWorks/ArcBIN.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/DigitalWorks/ArcBIN.cs"
+    },
+    {
+      "engine_family": "DigitalWorks",
+      "handler_module": "ArcPAC",
+      "source_file": "DigitalWorks/ArcPAC.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/DigitalWorks/ArcPAC.cs"
+    },
+    {
+      "engine_family": "DjSystem",
+      "handler_module": "ArcDAT",
+      "source_file": "DjSystem/ArcDAT.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/DjSystem/ArcDAT.cs"
+    },
+    {
+      "engine_family": "Dogenzaka",
+      "handler_module": "ArcBIN",
+      "source_file": "Dogenzaka/ArcBIN.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Dogenzaka/ArcBIN.cs"
+    },
+    {
+      "engine_family": "DxLib",
+      "handler_module": "ArcDX",
+      "source_file": "DxLib/ArcDX.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/DxLib/ArcDX.cs"
+    },
+    {
+      "engine_family": "DxLib",
+      "handler_module": "ArcDX8",
+      "source_file": "DxLib/ArcDX8.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/DxLib/ArcDX8.cs"
+    },
+    {
+      "engine_family": "DxLib",
+      "handler_module": "ArcMED",
+      "source_file": "DxLib/ArcMED.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/DxLib/ArcMED.cs"
+    },
+    {
+      "engine_family": "Eagls",
+      "handler_module": "ArcEAGLS",
+      "source_file": "Eagls/ArcEAGLS.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Eagls/ArcEAGLS.cs"
+    },
+    {
+      "engine_family": "elf",
+      "handler_module": "ArcAi5DAT",
+      "source_file": "elf/ArcAi5DAT.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/elf/ArcAi5DAT.cs"
+    },
+    {
+      "engine_family": "elf",
+      "handler_module": "ArcAi5Win",
+      "source_file": "elf/ArcAi5Win.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/elf/ArcAi5Win.cs"
+    },
+    {
+      "engine_family": "elf",
+      "handler_module": "ArcHED",
+      "source_file": "elf/ArcHED.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/elf/ArcHED.cs"
+    },
+    {
+      "engine_family": "elf",
+      "handler_module": "ArcVOL",
+      "source_file": "elf/ArcVOL.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/elf/ArcVOL.cs"
+    },
+    {
+      "engine_family": "elf",
+      "handler_module": "ArcVSD",
+      "source_file": "elf/ArcVSD.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/elf/ArcVSD.cs"
+    },
+    {
+      "engine_family": "Ellefin",
+      "handler_module": "ArcEPK",
+      "source_file": "Ellefin/ArcEPK.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Ellefin/ArcEPK.cs"
+    },
+    {
+      "engine_family": "Emic",
+      "handler_module": "ArcPACK",
+      "source_file": "Emic/ArcPACK.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Emic/ArcPACK.cs"
+    },
+    {
+      "engine_family": "EmonEngine",
+      "handler_module": "ArcEME",
+      "source_file": "EmonEngine/ArcEME.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/EmonEngine/ArcEME.cs"
+    },
+    {
+      "engine_family": "Emote",
+      "handler_module": "ArcPSB",
+      "source_file": "Emote/ArcPSB.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Emote/ArcPSB.cs"
+    },
+    {
+      "engine_family": "EntExec",
+      "handler_module": "ArcCAB",
+      "source_file": "EntExec/ArcCAB.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/EntExec/ArcCAB.cs"
+    },
+    {
+      "engine_family": "Entis",
+      "handler_module": "ArcERI",
+      "source_file": "Entis/ArcERI.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Entis/ArcERI.cs"
+    },
+    {
+      "engine_family": "Entis",
+      "handler_module": "ArcNOA",
+      "source_file": "Entis/ArcNOA.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Entis/ArcNOA.cs"
+    },
+    {
+      "engine_family": "Entis",
+      "handler_module": "ArcPAC",
+      "source_file": "Entis/ArcPAC.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Entis/ArcPAC.cs"
+    },
+    {
+      "engine_family": "Escude",
+      "handler_module": "ArcBIN",
+      "source_file": "Escude/ArcBIN.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Escude/ArcBIN.cs"
+    },
+    {
+      "engine_family": "Eternity",
+      "handler_module": "ArcGLNK",
+      "source_file": "Eternity/ArcGLNK.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Eternity/ArcGLNK.cs"
+    },
+    {
+      "engine_family": "Eternity",
+      "handler_module": "ArcMiris",
+      "source_file": "Eternity/ArcMiris.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Eternity/ArcMiris.cs"
+    },
+    {
+      "engine_family": "Ethornell",
+      "handler_module": "ArcBGI",
+      "source_file": "Ethornell/ArcBGI.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Ethornell/ArcBGI.cs"
+    },
+    {
+      "engine_family": "Eushully",
+      "handler_module": "ArcALF",
+      "source_file": "Eushully/ArcALF.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Eushully/ArcALF.cs"
+    },
+    {
+      "engine_family": "Eushully",
+      "handler_module": "ArcGPC",
+      "source_file": "Eushully/ArcGPC.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Eushully/ArcGPC.cs"
+    },
+    {
+      "engine_family": "ExHibit",
+      "handler_module": "ArcGRP",
+      "source_file": "ExHibit/ArcGRP.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/ExHibit/ArcGRP.cs"
+    },
+    {
+      "engine_family": "FamilyAdvSystem",
+      "handler_module": "ArcCSAF",
+      "source_file": "FamilyAdvSystem/ArcCSAF.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/FamilyAdvSystem/ArcCSAF.cs"
+    },
+    {
+      "engine_family": "Favorite",
+      "handler_module": "ArcBIN",
+      "source_file": "Favorite/ArcBIN.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Favorite/ArcBIN.cs"
+    },
+    {
+      "engine_family": "Favorite",
+      "handler_module": "ArcFVP",
+      "source_file": "Favorite/ArcFVP.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Favorite/ArcFVP.cs"
+    },
+    {
+      "engine_family": "Favorite",
+      "handler_module": "ArcHZC",
+      "source_file": "Favorite/ArcHZC.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Favorite/ArcHZC.cs"
+    },
+    {
+      "engine_family": "FC01",
+      "handler_module": "ArcBDT",
+      "source_file": "FC01/ArcBDT.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/FC01/ArcBDT.cs"
+    },
+    {
+      "engine_family": "FC01",
+      "handler_module": "ArcMCA",
+      "source_file": "FC01/ArcMCA.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/FC01/ArcMCA.cs"
+    },
+    {
+      "engine_family": "FC01",
+      "handler_module": "ArcMRG",
+      "source_file": "FC01/ArcMRG.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/FC01/ArcMRG.cs"
+    },
+    {
+      "engine_family": "FC01",
+      "handler_module": "ArcMRG0",
+      "source_file": "FC01/ArcMRG0.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/FC01/ArcMRG0.cs"
+    },
+    {
+      "engine_family": "FC01",
+      "handler_module": "ArcPAK",
+      "source_file": "FC01/ArcPAK.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/FC01/ArcPAK.cs"
+    },
+    {
+      "engine_family": "Ffa",
+      "handler_module": "ArcBlackPackage",
+      "source_file": "Ffa/ArcBlackPackage.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Ffa/ArcBlackPackage.cs"
+    },
+    {
+      "engine_family": "Ffa",
+      "handler_module": "ArcFFA",
+      "source_file": "Ffa/ArcFFA.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Ffa/ArcFFA.cs"
+    },
+    {
+      "engine_family": "FlyingShine",
+      "handler_module": "ArcPD",
+      "source_file": "FlyingShine/ArcPD.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/FlyingShine/ArcPD.cs"
+    },
+    {
+      "engine_family": "Foster",
+      "handler_module": "ArcC24",
+      "source_file": "Foster/ArcC24.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Foster/ArcC24.cs"
+    },
+    {
+      "engine_family": "Foster",
+      "handler_module": "ArcFA2",
+      "source_file": "Foster/ArcFA2.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Foster/ArcFA2.cs"
+    },
+    {
+      "engine_family": "FrontWing",
+      "handler_module": "ArcFG",
+      "source_file": "FrontWing/ArcFG.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/FrontWing/ArcFG.cs"
+    },
+    {
+      "engine_family": "FrontWing",
+      "handler_module": "ArcFLT",
+      "source_file": "FrontWing/ArcFLT.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/FrontWing/ArcFLT.cs"
+    },
+    {
+      "engine_family": "FrontWing",
+      "handler_module": "ArcVAV",
+      "source_file": "FrontWing/ArcVAV.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/FrontWing/ArcVAV.cs"
+    },
+    {
+      "engine_family": "G2",
+      "handler_module": "ArcGCEX",
+      "source_file": "G2/ArcGCEX.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/G2/ArcGCEX.cs"
+    },
+    {
+      "engine_family": "GameSystem",
+      "handler_module": "ArcCHR",
+      "source_file": "GameSystem/ArcCHR.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/GameSystem/ArcCHR.cs"
+    },
+    {
+      "engine_family": "GameSystem",
+      "handler_module": "ArcCMP",
+      "source_file": "GameSystem/ArcCMP.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/GameSystem/ArcCMP.cs"
+    },
+    {
+      "engine_family": "GameSystem",
+      "handler_module": "ArcDAT",
+      "source_file": "GameSystem/ArcDAT.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/GameSystem/ArcDAT.cs"
+    },
+    {
+      "engine_family": "GameSystem",
+      "handler_module": "ArcPureMail",
+      "source_file": "GameSystem/ArcPureMail.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/GameSystem/ArcPureMail.cs"
+    },
+    {
+      "engine_family": "GLib",
+      "handler_module": "ArcG",
+      "source_file": "GLib/ArcG.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/GLib/ArcG.cs"
+    },
+    {
+      "engine_family": "Glib2",
+      "handler_module": "ArcG2",
+      "source_file": "Glib2/ArcG2.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Glib2/ArcG2.cs"
+    },
+    {
+      "engine_family": "Gpk2",
+      "handler_module": "ArcGPK2",
+      "source_file": "Gpk2/ArcGPK2.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Gpk2/ArcGPK2.cs"
+    },
+    {
+      "engine_family": "Groover",
+      "handler_module": "ArcPCG",
+      "source_file": "Groover/ArcPCG.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Groover/ArcPCG.cs"
+    },
+    {
+      "engine_family": "GScripter",
+      "handler_module": "ArcDATA",
+      "source_file": "GScripter/ArcDATA.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/GScripter/ArcDATA.cs"
+    },
+    {
+      "engine_family": "GsPack",
+      "handler_module": "ArcGsPack",
+      "source_file": "GsPack/ArcGsPack.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/GsPack/ArcGsPack.cs"
+    },
+    {
+      "engine_family": "Gss",
+      "handler_module": "ArcARC",
+      "source_file": "Gss/ArcARC.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Gss/ArcARC.cs"
+    },
+    {
+      "engine_family": "HCSystem",
+      "handler_module": "ArcPAK",
+      "source_file": "HCSystem/ArcPAK.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/HCSystem/ArcPAK.cs"
+    },
+    {
+      "engine_family": "Hexenhaus",
+      "handler_module": "ArcARCC",
+      "source_file": "Hexenhaus/ArcARCC.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Hexenhaus/ArcARCC.cs"
+    },
+    {
+      "engine_family": "Hexenhaus",
+      "handler_module": "ArcODIO",
+      "source_file": "Hexenhaus/ArcODIO.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Hexenhaus/ArcODIO.cs"
+    },
+    {
+      "engine_family": "Hexenhaus",
+      "handler_module": "ArcWAG",
+      "source_file": "Hexenhaus/ArcWAG.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Hexenhaus/ArcWAG.cs"
+    },
+    {
+      "engine_family": "HSP",
+      "handler_module": "ArcDPM",
+      "source_file": "HSP/ArcDPM.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/HSP/ArcDPM.cs"
+    },
+    {
+      "engine_family": "Hypatia",
+      "handler_module": "ArcKogado",
+      "source_file": "Hypatia/ArcKogado.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Hypatia/ArcKogado.cs"
+    },
+    {
+      "engine_family": "Hypatia",
+      "handler_module": "ArcLPK",
+      "source_file": "Hypatia/ArcLPK.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Hypatia/ArcLPK.cs"
+    },
+    {
+      "engine_family": "Ikura",
+      "handler_module": "ArcDRS",
+      "source_file": "Ikura/ArcDRS.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Ikura/ArcDRS.cs"
+    },
+    {
+      "engine_family": "Ikura",
+      "handler_module": "ArcGAN",
+      "source_file": "Ikura/ArcGAN.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Ikura/ArcGAN.cs"
+    },
+    {
+      "engine_family": "Ikura",
+      "handler_module": "ArcTAN",
+      "source_file": "Ikura/ArcTAN.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Ikura/ArcTAN.cs"
+    },
+    {
+      "engine_family": "Illusion",
+      "handler_module": "ArcPP",
+      "source_file": "Illusion/ArcPP.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Illusion/ArcPP.cs"
+    },
+    {
+      "engine_family": "Interheart",
+      "handler_module": "ArcFPK",
+      "source_file": "Interheart/ArcFPK.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Interheart/ArcFPK.cs"
+    },
+    {
+      "engine_family": "Interheart",
+      "handler_module": "ArcFPK2",
+      "source_file": "Interheart/ArcFPK2.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Interheart/ArcFPK2.cs"
+    },
+    {
+      "engine_family": "Ipac",
+      "handler_module": "ArcIPAC",
+      "source_file": "Ipac/ArcIPAC.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Ipac/ArcIPAC.cs"
+    },
+    {
+      "engine_family": "Irrlicht",
+      "handler_module": "ArcARK",
+      "source_file": "Irrlicht/ArcARK.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Irrlicht/ArcARK.cs"
+    },
+    {
+      "engine_family": "Irrlicht",
+      "handler_module": "ArcPACK",
+      "source_file": "Irrlicht/ArcPACK.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Irrlicht/ArcPACK.cs"
+    },
+    {
+      "engine_family": "Ism",
+      "handler_module": "ArcISA",
+      "source_file": "Ism/ArcISA.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Ism/ArcISA.cs"
+    },
+    {
+      "engine_family": "Ivory",
+      "handler_module": "ArcPK",
+      "source_file": "Ivory/ArcPK.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Ivory/ArcPK.cs"
+    },
+    {
+      "engine_family": "Ivory",
+      "handler_module": "ArcPX",
+      "source_file": "Ivory/ArcPX.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Ivory/ArcPX.cs"
+    },
+    {
+      "engine_family": "Ivory",
+      "handler_module": "ArcSG",
+      "source_file": "Ivory/ArcSG.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Ivory/ArcSG.cs"
+    },
+    {
+      "engine_family": "JamCreation",
+      "handler_module": "ArcDAT",
+      "source_file": "JamCreation/ArcDAT.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/JamCreation/ArcDAT.cs"
+    },
+    {
+      "engine_family": "Kaas",
+      "handler_module": "ArcKAAS",
+      "source_file": "Kaas/ArcKAAS.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Kaas/ArcKAAS.cs"
+    },
+    {
+      "engine_family": "Kaas",
+      "handler_module": "ArcPB",
+      "source_file": "Kaas/ArcPB.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Kaas/ArcPB.cs"
+    },
+    {
+      "engine_family": "Kaguya",
+      "handler_module": "ArcAN21",
+      "source_file": "Kaguya/ArcAN21.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Kaguya/ArcAN21.cs"
+    },
+    {
+      "engine_family": "Kaguya",
+      "handler_module": "ArcANM",
+      "source_file": "Kaguya/ArcANM.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Kaguya/ArcANM.cs"
+    },
+    {
+      "engine_family": "Kaguya",
+      "handler_module": "ArcKaguya",
+      "source_file": "Kaguya/ArcKaguya.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Kaguya/ArcKaguya.cs"
+    },
+    {
+      "engine_family": "Kaguya",
+      "handler_module": "ArcLIN2",
+      "source_file": "Kaguya/ArcLIN2.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Kaguya/ArcLIN2.cs"
+    },
+    {
+      "engine_family": "Kaguya",
+      "handler_module": "ArcLINK",
+      "source_file": "Kaguya/ArcLINK.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Kaguya/ArcLINK.cs"
+    },
+    {
+      "engine_family": "Kaguya",
+      "handler_module": "ArcPLT",
+      "source_file": "Kaguya/ArcPLT.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Kaguya/ArcPLT.cs"
+    },
+    {
+      "engine_family": "Kaguya",
+      "handler_module": "ArcUF",
+      "source_file": "Kaguya/ArcUF.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Kaguya/ArcUF.cs"
+    },
+    {
+      "engine_family": "Key",
+      "handler_module": "ArcPAK",
+      "source_file": "Key/ArcPAK.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Key/ArcPAK.cs"
+    },
+    {
+      "engine_family": "Kid",
+      "handler_module": "ArcDAT",
+      "source_file": "Kid/ArcDAT.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Kid/ArcDAT.cs"
+    },
+    {
+      "engine_family": "KiriKiri",
+      "handler_module": "ArcXP3",
+      "source_file": "KiriKiri/ArcXP3.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/KiriKiri/ArcXP3.cs"
+    },
+    {
+      "engine_family": "KiriKiri",
+      "handler_module": "ArcXPK",
+      "source_file": "KiriKiri/ArcXPK.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/KiriKiri/ArcXPK.cs"
+    },
+    {
+      "engine_family": "Kiss",
+      "handler_module": "ArcARC",
+      "source_file": "Kiss/ArcARC.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Kiss/ArcARC.cs"
+    },
+    {
+      "engine_family": "Kogado",
+      "handler_module": "ArcARC",
+      "source_file": "Kogado/ArcARC.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Kogado/ArcARC.cs"
+    },
+    {
+      "engine_family": "KScript",
+      "handler_module": "ArcKPC",
+      "source_file": "KScript/ArcKPC.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/KScript/ArcKPC.cs"
+    },
+    {
+      "engine_family": "Lambda",
+      "handler_module": "ArcCLS",
+      "source_file": "Lambda/ArcCLS.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Lambda/ArcCLS.cs"
+    },
+    {
+      "engine_family": "Lambda",
+      "handler_module": "ArcLAX",
+      "source_file": "Lambda/ArcLAX.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Lambda/ArcLAX.cs"
+    },
+    {
+      "engine_family": "Leaf",
+      "handler_module": "ArcA",
+      "source_file": "Leaf/ArcA.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Leaf/ArcA.cs"
+    },
+    {
+      "engine_family": "Leaf",
+      "handler_module": "ArcAM",
+      "source_file": "Leaf/ArcAM.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Leaf/ArcAM.cs"
+    },
+    {
+      "engine_family": "Leaf",
+      "handler_module": "ArcAR2",
+      "source_file": "Leaf/ArcAR2.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Leaf/ArcAR2.cs"
+    },
+    {
+      "engine_family": "Leaf",
+      "handler_module": "ArcLAC",
+      "source_file": "Leaf/ArcLAC.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Leaf/ArcLAC.cs"
+    },
+    {
+      "engine_family": "Leaf",
+      "handler_module": "ArcLEAF",
+      "source_file": "Leaf/ArcLEAF.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Leaf/ArcLEAF.cs"
+    },
+    {
+      "engine_family": "Leaf",
+      "handler_module": "ArcPAK",
+      "source_file": "Leaf/ArcPAK.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Leaf/ArcPAK.cs"
+    },
+    {
+      "engine_family": "Leaf",
+      "handler_module": "ArcPX",
+      "source_file": "Leaf/ArcPX.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Leaf/ArcPX.cs"
+    },
+    {
+      "engine_family": "Leaf",
+      "handler_module": "ArcTEX",
+      "source_file": "Leaf/ArcTEX.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Leaf/ArcTEX.cs"
+    },
+    {
+      "engine_family": "Liar",
+      "handler_module": "ArcLWG",
+      "source_file": "Liar/ArcLWG.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Liar/ArcLWG.cs"
+    },
+    {
+      "engine_family": "Liar",
+      "handler_module": "ArcXFL",
+      "source_file": "Liar/ArcXFL.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Liar/ArcXFL.cs"
+    },
+    {
+      "engine_family": "Lilim",
+      "handler_module": "ArcABM",
+      "source_file": "Lilim/ArcABM.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Lilim/ArcABM.cs"
+    },
+    {
+      "engine_family": "Lilim",
+      "handler_module": "ArcAOS",
+      "source_file": "Lilim/ArcAOS.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Lilim/ArcAOS.cs"
+    },
+    {
+      "engine_family": "Lilim",
+      "handler_module": "ArcFGA",
+      "source_file": "Lilim/ArcFGA.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Lilim/ArcFGA.cs"
+    },
+    {
+      "engine_family": "Littlewitch",
+      "handler_module": "ArcDAT",
+      "source_file": "Littlewitch/ArcDAT.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Littlewitch/ArcDAT.cs"
+    },
+    {
+      "engine_family": "LiveMaker",
+      "handler_module": "ArcGALX",
+      "source_file": "LiveMaker/ArcGALX.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/LiveMaker/ArcGALX.cs"
+    },
+    {
+      "engine_family": "LiveMaker",
+      "handler_module": "ArcVF",
+      "source_file": "LiveMaker/ArcVF.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/LiveMaker/ArcVF.cs"
+    },
+    {
+      "engine_family": "Lucifen",
+      "handler_module": "ArcLPK",
+      "source_file": "Lucifen/ArcLPK.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Lucifen/ArcLPK.cs"
+    },
+    {
+      "engine_family": "LunaSoft",
+      "handler_module": "ArcPAC",
+      "source_file": "LunaSoft/ArcPAC.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/LunaSoft/ArcPAC.cs"
+    },
+    {
+      "engine_family": "Macromedia",
+      "handler_module": "ArcDXR",
+      "source_file": "Macromedia/ArcDXR.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Macromedia/ArcDXR.cs"
+    },
+    {
+      "engine_family": "Macromedia",
+      "handler_module": "ArcSWF",
+      "source_file": "Macromedia/ArcSWF.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Macromedia/ArcSWF.cs"
+    },
+    {
+      "engine_family": "MAI",
+      "handler_module": "ArcMAI",
+      "source_file": "MAI/ArcMAI.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/MAI/ArcMAI.cs"
+    },
+    {
+      "engine_family": "Maika",
+      "handler_module": "ArcBK",
+      "source_file": "Maika/ArcBK.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Maika/ArcBK.cs"
+    },
+    {
+      "engine_family": "Maika",
+      "handler_module": "ArcMIK01",
+      "source_file": "Maika/ArcMIK01.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Maika/ArcMIK01.cs"
+    },
+    {
+      "engine_family": "Maika",
+      "handler_module": "ArcMK2",
+      "source_file": "Maika/ArcMK2.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Maika/ArcMK2.cs"
+    },
+    {
+      "engine_family": "Majiro",
+      "handler_module": "ArcMajiro",
+      "source_file": "Majiro/ArcMajiro.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Majiro/ArcMajiro.cs"
+    },
+    {
+      "engine_family": "Malie",
+      "handler_module": "ArcLIB",
+      "source_file": "Malie/ArcLIB.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Malie/ArcLIB.cs"
+    },
+    {
+      "engine_family": "Malie",
+      "handler_module": "ArcLIBU",
+      "source_file": "Malie/ArcLIBU.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Malie/ArcLIBU.cs"
+    },
+    {
+      "engine_family": "MangaGamer",
+      "handler_module": "ArcMGPK",
+      "source_file": "MangaGamer/ArcMGPK.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/MangaGamer/ArcMGPK.cs"
+    },
+    {
+      "engine_family": "MangaGamer",
+      "handler_module": "ArcSHA",
+      "source_file": "MangaGamer/ArcSHA.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/MangaGamer/ArcSHA.cs"
+    },
+    {
+      "engine_family": "Marble",
+      "handler_module": "ArcDNS",
+      "source_file": "Marble/ArcDNS.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Marble/ArcDNS.cs"
+    },
+    {
+      "engine_family": "Marble",
+      "handler_module": "ArcMBL",
+      "source_file": "Marble/ArcMBL.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Marble/ArcMBL.cs"
+    },
+    {
+      "engine_family": "Masys",
+      "handler_module": "ArcMGD",
+      "source_file": "Masys/ArcMGD.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Masys/ArcMGD.cs"
+    },
+    {
+      "engine_family": "Masys",
+      "handler_module": "ArcMGS",
+      "source_file": "Masys/ArcMGS.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Masys/ArcMGS.cs"
+    },
+    {
+      "engine_family": "MicroVision",
+      "handler_module": "ArcARC",
+      "source_file": "MicroVision/ArcARC.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/MicroVision/ArcARC.cs"
+    },
+    {
+      "engine_family": "MicroVision",
+      "handler_module": "ArcGSD",
+      "source_file": "MicroVision/ArcGSD.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/MicroVision/ArcGSD.cs"
+    },
+    {
+      "engine_family": "Misc",
+      "handler_module": "ArcBIN",
+      "source_file": "Misc/ArcBIN.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Misc/ArcBIN.cs"
+    },
+    {
+      "engine_family": "Mixwill",
+      "handler_module": "ArcARC0",
+      "source_file": "Mixwill/ArcARC0.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Mixwill/ArcARC0.cs"
+    },
+    {
+      "engine_family": "MnoViolet",
+      "handler_module": "ArcMnoViolet",
+      "source_file": "MnoViolet/ArcMnoViolet.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/MnoViolet/ArcMnoViolet.cs"
+    },
+    {
+      "engine_family": "Mnp",
+      "handler_module": "ArcMMA",
+      "source_file": "Mnp/ArcMMA.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Mnp/ArcMMA.cs"
+    },
+    {
+      "engine_family": "Moonhir",
+      "handler_module": "ArcFPK",
+      "source_file": "Moonhir/ArcFPK.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Moonhir/ArcFPK.cs"
+    },
+    {
+      "engine_family": "Morning",
+      "handler_module": "ArcPAK",
+      "source_file": "Morning/ArcPAK.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Morning/ArcPAK.cs"
+    },
+    {
+      "engine_family": "Morning",
+      "handler_module": "ArcTTD",
+      "source_file": "Morning/ArcTTD.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Morning/ArcTTD.cs"
+    },
+    {
+      "engine_family": "Mugi",
+      "handler_module": "ArcBIN",
+      "source_file": "Mugi/ArcBIN.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Mugi/ArcBIN.cs"
+    },
+    {
+      "engine_family": "Musica",
+      "handler_module": "ArcANI",
+      "source_file": "Musica/ArcANI.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Musica/ArcANI.cs"
+    },
+    {
+      "engine_family": "Musica",
+      "handler_module": "ArcPAZ",
+      "source_file": "Musica/ArcPAZ.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Musica/ArcPAZ.cs"
+    },
+    {
+      "engine_family": "Musica",
+      "handler_module": "ArcSQZ",
+      "source_file": "Musica/ArcSQZ.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Musica/ArcSQZ.cs"
+    },
+    {
+      "engine_family": "MyAdv",
+      "handler_module": "ArcPAC",
+      "source_file": "MyAdv/ArcPAC.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/MyAdv/ArcPAC.cs"
+    },
+    {
+      "engine_family": "Nags",
+      "handler_module": "ArcNFS",
+      "source_file": "Nags/ArcNFS.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Nags/ArcNFS.cs"
+    },
+    {
+      "engine_family": "Nejii",
+      "handler_module": "ArcCDT",
+      "source_file": "Nejii/ArcCDT.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Nejii/ArcCDT.cs"
+    },
+    {
+      "engine_family": "Nejii",
+      "handler_module": "ArcPCD",
+      "source_file": "Nejii/ArcPCD.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Nejii/ArcPCD.cs"
+    },
+    {
+      "engine_family": "Nekopack",
+      "handler_module": "ArcNEKO",
+      "source_file": "Nekopack/ArcNEKO.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Nekopack/ArcNEKO.cs"
+    },
+    {
+      "engine_family": "Nekopack",
+      "handler_module": "ArcNEKO2",
+      "source_file": "Nekopack/ArcNEKO2.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Nekopack/ArcNEKO2.cs"
+    },
+    {
+      "engine_family": "Nekopack",
+      "handler_module": "ArcNEKO3",
+      "source_file": "Nekopack/ArcNEKO3.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Nekopack/ArcNEKO3.cs"
+    },
+    {
+      "engine_family": "Nekopunch",
+      "handler_module": "ArcPAK",
+      "source_file": "Nekopunch/ArcPAK.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Nekopunch/ArcPAK.cs"
+    },
+    {
+      "engine_family": "NekoSDK",
+      "handler_module": "ArcDAT",
+      "source_file": "NekoSDK/ArcDAT.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/NekoSDK/ArcDAT.cs"
+    },
+    {
+      "engine_family": "NekoSDK",
+      "handler_module": "ArcPAK",
+      "source_file": "NekoSDK/ArcPAK.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/NekoSDK/ArcPAK.cs"
+    },
+    {
+      "engine_family": "Nexas",
+      "handler_module": "ArcPAC",
+      "source_file": "Nexas/ArcPAC.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Nexas/ArcPAC.cs"
+    },
+    {
+      "engine_family": "Nexas",
+      "handler_module": "ArcTPF",
+      "source_file": "Nexas/ArcTPF.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Nexas/ArcTPF.cs"
+    },
+    {
+      "engine_family": "NitroPlus",
+      "handler_module": "ArcLAY",
+      "source_file": "NitroPlus/ArcLAY.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/NitroPlus/ArcLAY.cs"
+    },
+    {
+      "engine_family": "NitroPlus",
+      "handler_module": "ArcMPK",
+      "source_file": "NitroPlus/ArcMPK.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/NitroPlus/ArcMPK.cs"
+    },
+    {
+      "engine_family": "NitroPlus",
+      "handler_module": "ArcNitro",
+      "source_file": "NitroPlus/ArcNitro.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/NitroPlus/ArcNitro.cs"
+    },
+    {
+      "engine_family": "NitroPlus",
+      "handler_module": "ArcNPA",
+      "source_file": "NitroPlus/ArcNPA.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/NitroPlus/ArcNPA.cs"
+    },
+    {
+      "engine_family": "NitroPlus",
+      "handler_module": "ArcNPK",
+      "source_file": "NitroPlus/ArcNPK.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/NitroPlus/ArcNPK.cs"
+    },
+    {
+      "engine_family": "NitroPlus",
+      "handler_module": "ArcNPP",
+      "source_file": "NitroPlus/ArcNPP.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/NitroPlus/ArcNPP.cs"
+    },
+    {
+      "engine_family": "NitroPlus",
+      "handler_module": "ArcPAK",
+      "source_file": "NitroPlus/ArcPAK.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/NitroPlus/ArcPAK.cs"
+    },
+    {
+      "engine_family": "NitroPlus",
+      "handler_module": "ArcSteinsGate",
+      "source_file": "NitroPlus/ArcSteinsGate.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/NitroPlus/ArcSteinsGate.cs"
+    },
+    {
+      "engine_family": "Noesis",
+      "handler_module": "ArcIGA",
+      "source_file": "Noesis/ArcIGA.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Noesis/ArcIGA.cs"
+    },
+    {
+      "engine_family": "NonColor",
+      "handler_module": "ArcACV",
+      "source_file": "NonColor/ArcACV.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/NonColor/ArcACV.cs"
+    },
+    {
+      "engine_family": "NonColor",
+      "handler_module": "ArcDAT",
+      "source_file": "NonColor/ArcDAT.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/NonColor/ArcDAT.cs"
+    },
+    {
+      "engine_family": "NonColor",
+      "handler_module": "ArcMinato",
+      "source_file": "NonColor/ArcMinato.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/NonColor/ArcMinato.cs"
+    },
+    {
+      "engine_family": "Nonono",
+      "handler_module": "ArcNPF",
+      "source_file": "Nonono/ArcNPF.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Nonono/ArcNPF.cs"
+    },
+    {
+      "engine_family": "NScripter",
+      "handler_module": "ArcNS2",
+      "source_file": "NScripter/ArcNS2.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/NScripter/ArcNS2.cs"
+    },
+    {
+      "engine_family": "NScripter",
+      "handler_module": "ArcNSA",
+      "source_file": "NScripter/ArcNSA.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/NScripter/ArcNSA.cs"
+    },
+    {
+      "engine_family": "NScripter",
+      "handler_module": "ArcSAR",
+      "source_file": "NScripter/ArcSAR.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/NScripter/ArcSAR.cs"
+    },
+    {
+      "engine_family": "NSystem",
+      "handler_module": "ArcFJSYS",
+      "source_file": "NSystem/ArcFJSYS.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/NSystem/ArcFJSYS.cs"
+    },
+    {
+      "engine_family": "OneUp",
+      "handler_module": "ArcARC",
+      "source_file": "OneUp/ArcARC.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/OneUp/ArcARC.cs"
+    },
+    {
+      "engine_family": "Origin",
+      "handler_module": "ArcDAT",
+      "source_file": "Origin/ArcDAT.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Origin/ArcDAT.cs"
+    },
+    {
+      "engine_family": "Origin",
+      "handler_module": "ArcGAF",
+      "source_file": "Origin/ArcGAF.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Origin/ArcGAF.cs"
+    },
+    {
+      "engine_family": "Otemoto",
+      "handler_module": "ArcTLZ",
+      "source_file": "Otemoto/ArcTLZ.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Otemoto/ArcTLZ.cs"
+    },
+    {
+      "engine_family": "Pajamas",
+      "handler_module": "ArcGameDat",
+      "source_file": "Pajamas/ArcGameDat.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Pajamas/ArcGameDat.cs"
+    },
+    {
+      "engine_family": "Palette",
+      "handler_module": "ArcCHR",
+      "source_file": "Palette/ArcCHR.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Palette/ArcCHR.cs"
+    },
+    {
+      "engine_family": "Palette",
+      "handler_module": "ArcPAK",
+      "source_file": "Palette/ArcPAK.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Palette/ArcPAK.cs"
+    },
+    {
+      "engine_family": "Palette",
+      "handler_module": "ArcPAK2",
+      "source_file": "Palette/ArcPAK2.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Palette/ArcPAK2.cs"
+    },
+    {
+      "engine_family": "PalmTree",
+      "handler_module": "ArcAR",
+      "source_file": "PalmTree/ArcAR.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/PalmTree/ArcAR.cs"
+    },
+    {
+      "engine_family": "Pandora",
+      "handler_module": "ArcPBX",
+      "source_file": "Pandora/ArcPBX.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Pandora/ArcPBX.cs"
+    },
+    {
+      "engine_family": "Patisserie",
+      "handler_module": "ArcBIN",
+      "source_file": "Patisserie/ArcBIN.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Patisserie/ArcBIN.cs"
+    },
+    {
+      "engine_family": "Patisserie",
+      "handler_module": "ArcRAW",
+      "source_file": "Patisserie/ArcRAW.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Patisserie/ArcRAW.cs"
+    },
+    {
+      "engine_family": "PkWare",
+      "handler_module": "ArcZIP",
+      "source_file": "PkWare/ArcZIP.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/PkWare/ArcZIP.cs"
+    },
+    {
+      "engine_family": "Primel",
+      "handler_module": "ArcPCF",
+      "source_file": "Primel/ArcPCF.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Primel/ArcPCF.cs"
+    },
+    {
+      "engine_family": "Propeller",
+      "handler_module": "ArcMGR",
+      "source_file": "Propeller/ArcMGR.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Propeller/ArcMGR.cs"
+    },
+    {
+      "engine_family": "Propeller",
+      "handler_module": "ArcMPK",
+      "source_file": "Propeller/ArcMPK.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Propeller/ArcMPK.cs"
+    },
+    {
+      "engine_family": "Psp",
+      "handler_module": "ArcQPK",
+      "source_file": "Psp/ArcQPK.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Psp/ArcQPK.cs"
+    },
+    {
+      "engine_family": "Qlie",
+      "handler_module": "ArcABMP",
+      "source_file": "Qlie/ArcABMP.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Qlie/ArcABMP.cs"
+    },
+    {
+      "engine_family": "Qlie",
+      "handler_module": "ArcQLIE",
+      "source_file": "Qlie/ArcQLIE.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Qlie/ArcQLIE.cs"
+    },
+    {
+      "engine_family": "RealLive",
+      "handler_module": "ArcG00",
+      "source_file": "RealLive/ArcG00.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/RealLive/ArcG00.cs"
+    },
+    {
+      "engine_family": "RealLive",
+      "handler_module": "ArcKOE",
+      "source_file": "RealLive/ArcKOE.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/RealLive/ArcKOE.cs"
+    },
+    {
+      "engine_family": "RealLive",
+      "handler_module": "ArcOVK",
+      "source_file": "RealLive/ArcOVK.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/RealLive/ArcOVK.cs"
+    },
+    {
+      "engine_family": "RealLive",
+      "handler_module": "ArcSEEN",
+      "source_file": "RealLive/ArcSEEN.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/RealLive/ArcSEEN.cs"
+    },
+    {
+      "engine_family": "RenPy",
+      "handler_module": "ArcRPA",
+      "source_file": "RenPy/ArcRPA.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/RenPy/ArcRPA.cs"
+    },
+    {
+      "engine_family": "RiddleSoft",
+      "handler_module": "ArcPAC",
+      "source_file": "RiddleSoft/ArcPAC.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/RiddleSoft/ArcPAC.cs"
+    },
+    {
+      "engine_family": "Rits",
+      "handler_module": "ArcSAF",
+      "source_file": "Rits/ArcSAF.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Rits/ArcSAF.cs"
+    },
+    {
+      "engine_family": "RPM",
+      "handler_module": "ArcARC",
+      "source_file": "RPM/ArcARC.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/RPM/ArcARC.cs"
+    },
+    {
+      "engine_family": "RPM",
+      "handler_module": "ArcZENOS",
+      "source_file": "RPM/ArcZENOS.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/RPM/ArcZENOS.cs"
+    },
+    {
+      "engine_family": "rUGP",
+      "handler_module": "ArcRIO",
+      "source_file": "rUGP/ArcRIO.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/rUGP/ArcRIO.cs"
+    },
+    {
+      "engine_family": "Sas5",
+      "handler_module": "ArcIAR",
+      "source_file": "Sas5/ArcIAR.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Sas5/ArcIAR.cs"
+    },
+    {
+      "engine_family": "Sas5",
+      "handler_module": "ArcSec5",
+      "source_file": "Sas5/ArcSec5.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Sas5/ArcSec5.cs"
+    },
+    {
+      "engine_family": "Sas5",
+      "handler_module": "ArcWAR",
+      "source_file": "Sas5/ArcWAR.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Sas5/ArcWAR.cs"
+    },
+    {
+      "engine_family": "ScenePlayer",
+      "handler_module": "ArcPMA",
+      "source_file": "ScenePlayer/ArcPMA.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/ScenePlayer/ArcPMA.cs"
+    },
+    {
+      "engine_family": "ScenePlayer",
+      "handler_module": "ArcPMX",
+      "source_file": "ScenePlayer/ArcPMX.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/ScenePlayer/ArcPMX.cs"
+    },
+    {
+      "engine_family": "Scoop",
+      "handler_module": "ArcGX",
+      "source_file": "Scoop/ArcGX.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Scoop/ArcGX.cs"
+    },
+    {
+      "engine_family": "ScrPlayer",
+      "handler_module": "ArcPAK",
+      "source_file": "ScrPlayer/ArcPAK.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/ScrPlayer/ArcPAK.cs"
+    },
+    {
+      "engine_family": "Selene",
+      "handler_module": "ArcKCAP",
+      "source_file": "Selene/ArcKCAP.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Selene/ArcKCAP.cs"
+    },
+    {
+      "engine_family": "Seraphim",
+      "handler_module": "ArcArchAngel",
+      "source_file": "Seraphim/ArcArchAngel.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Seraphim/ArcArchAngel.cs"
+    },
+    {
+      "engine_family": "Seraphim",
+      "handler_module": "ArcCP3",
+      "source_file": "Seraphim/ArcCP3.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Seraphim/ArcCP3.cs"
+    },
+    {
+      "engine_family": "Seraphim",
+      "handler_module": "ArcMC",
+      "source_file": "Seraphim/ArcMC.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Seraphim/ArcMC.cs"
+    },
+    {
+      "engine_family": "Seraphim",
+      "handler_module": "ArcSCN",
+      "source_file": "Seraphim/ArcSCN.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Seraphim/ArcSCN.cs"
+    },
+    {
+      "engine_family": "Seraphim",
+      "handler_module": "ArcSeraph",
+      "source_file": "Seraphim/ArcSeraph.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Seraphim/ArcSeraph.cs"
+    },
+    {
+      "engine_family": "Seraphim",
+      "handler_module": "ArcVoice",
+      "source_file": "Seraphim/ArcVoice.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Seraphim/ArcVoice.cs"
+    },
+    {
+      "engine_family": "ShiinaRio",
+      "handler_module": "ArcS25",
+      "source_file": "ShiinaRio/ArcS25.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/ShiinaRio/ArcS25.cs"
+    },
+    {
+      "engine_family": "ShiinaRio",
+      "handler_module": "ArcWARC",
+      "source_file": "ShiinaRio/ArcWARC.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/ShiinaRio/ArcWARC.cs"
+    },
+    {
+      "engine_family": "ShiinaRio",
+      "handler_module": "ArcWARC1.0",
+      "source_file": "ShiinaRio/ArcWARC1.0.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/ShiinaRio/ArcWARC1.0.cs"
+    },
+    {
+      "engine_family": "SHSystem",
+      "handler_module": "ArcHXP",
+      "source_file": "SHSystem/ArcHXP.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/SHSystem/ArcHXP.cs"
+    },
+    {
+      "engine_family": "Silky",
+      "handler_module": "ArcAi6Win",
+      "source_file": "Silky/ArcAi6Win.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Silky/ArcAi6Win.cs"
+    },
+    {
+      "engine_family": "Silky",
+      "handler_module": "ArcARC",
+      "source_file": "Silky/ArcARC.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Silky/ArcARC.cs"
+    },
+    {
+      "engine_family": "Silky",
+      "handler_module": "ArcAWF",
+      "source_file": "Silky/ArcAWF.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Silky/ArcAWF.cs"
+    },
+    {
+      "engine_family": "Silky",
+      "handler_module": "ArcAzurite",
+      "source_file": "Silky/ArcAzurite.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Silky/ArcAzurite.cs"
+    },
+    {
+      "engine_family": "Silky",
+      "handler_module": "ArcIFL",
+      "source_file": "Silky/ArcIFL.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Silky/ArcIFL.cs"
+    },
+    {
+      "engine_family": "Silky",
+      "handler_module": "ArcMFG",
+      "source_file": "Silky/ArcMFG.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Silky/ArcMFG.cs"
+    },
+    {
+      "engine_family": "Slg",
+      "handler_module": "ArcSPD",
+      "source_file": "Slg/ArcSPD.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Slg/ArcSPD.cs"
+    },
+    {
+      "engine_family": "Slg",
+      "handler_module": "ArcSZS",
+      "source_file": "Slg/ArcSZS.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Slg/ArcSZS.cs"
+    },
+    {
+      "engine_family": "Softpal",
+      "handler_module": "ArcPAC",
+      "source_file": "Softpal/ArcPAC.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Softpal/ArcPAC.cs"
+    },
+    {
+      "engine_family": "Softpal",
+      "handler_module": "ArcVAFS",
+      "source_file": "Softpal/ArcVAFS.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Softpal/ArcVAFS.cs"
+    },
+    {
+      "engine_family": "Software House Parsley",
+      "handler_module": "ArcCG",
+      "source_file": "Software House Parsley/ArcCG.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Software House Parsley/ArcCG.cs"
+    },
+    {
+      "engine_family": "Software House Parsley",
+      "handler_module": "ArcCG2",
+      "source_file": "Software House Parsley/ArcCG2.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Software House Parsley/ArcCG2.cs"
+    },
+    {
+      "engine_family": "Software House Parsley",
+      "handler_module": "ArcCG3",
+      "source_file": "Software House Parsley/ArcCG3.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Software House Parsley/ArcCG3.cs"
+    },
+    {
+      "engine_family": "Software House Parsley",
+      "handler_module": "ArcPAC",
+      "source_file": "Software House Parsley/ArcPAC.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Software House Parsley/ArcPAC.cs"
+    },
+    {
+      "engine_family": "Software House Parsley",
+      "handler_module": "ArcScn",
+      "source_file": "Software House Parsley/ArcScn.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Software House Parsley/ArcScn.cs"
+    },
+    {
+      "engine_family": "Software House Parsley",
+      "handler_module": "ArcUCG",
+      "source_file": "Software House Parsley/ArcUCG.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Software House Parsley/ArcUCG.cs"
+    },
+    {
+      "engine_family": "Sohfu",
+      "handler_module": "ArcSKA",
+      "source_file": "Sohfu/ArcSKA.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Sohfu/ArcSKA.cs"
+    },
+    {
+      "engine_family": "Speed",
+      "handler_module": "ArcARC",
+      "source_file": "Speed/ArcARC.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Speed/ArcARC.cs"
+    },
+    {
+      "engine_family": "Stack",
+      "handler_module": "ArcGPK",
+      "source_file": "Stack/ArcGPK.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Stack/ArcGPK.cs"
+    },
+    {
+      "engine_family": "Strikes",
+      "handler_module": "ArcPCK",
+      "source_file": "Strikes/ArcPCK.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Strikes/ArcPCK.cs"
+    },
+    {
+      "engine_family": "StudioEgo",
+      "handler_module": "ArcEGO",
+      "source_file": "StudioEgo/ArcEGO.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/StudioEgo/ArcEGO.cs"
+    },
+    {
+      "engine_family": "StudioEgo",
+      "handler_module": "ArcPAK0",
+      "source_file": "StudioEgo/ArcPAK0.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/StudioEgo/ArcPAK0.cs"
+    },
+    {
+      "engine_family": "StudioJikkenshitsu",
+      "handler_module": "ArcUMPK",
+      "source_file": "StudioJikkenshitsu/ArcUMPK.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/StudioJikkenshitsu/ArcUMPK.cs"
+    },
+    {
+      "engine_family": "StudioSakura",
+      "handler_module": "ArcDAT",
+      "source_file": "StudioSakura/ArcDAT.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/StudioSakura/ArcDAT.cs"
+    },
+    {
+      "engine_family": "Succubus",
+      "handler_module": "ArcARC",
+      "source_file": "Succubus/ArcARC.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Succubus/ArcARC.cs"
+    },
+    {
+      "engine_family": "SuperNekoX",
+      "handler_module": "ArcGPC",
+      "source_file": "SuperNekoX/ArcGPC.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/SuperNekoX/ArcGPC.cs"
+    },
+    {
+      "engine_family": "Sviu",
+      "handler_module": "ArcPKZ",
+      "source_file": "Sviu/ArcPKZ.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Sviu/ArcPKZ.cs"
+    },
+    {
+      "engine_family": "SysD",
+      "handler_module": "ArcDPK",
+      "source_file": "SysD/ArcDPK.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/SysD/ArcDPK.cs"
+    },
+    {
+      "engine_family": "Tactics",
+      "handler_module": "ArcLST",
+      "source_file": "Tactics/ArcLST.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Tactics/ArcLST.cs"
+    },
+    {
+      "engine_family": "Tactics",
+      "handler_module": "ArcTactics",
+      "source_file": "Tactics/ArcTactics.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Tactics/ArcTactics.cs"
+    },
+    {
+      "engine_family": "Tactics",
+      "handler_module": "ArcYU",
+      "source_file": "Tactics/ArcYU.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Tactics/ArcYU.cs"
+    },
+    {
+      "engine_family": "Tail",
+      "handler_module": "ArcCAF",
+      "source_file": "Tail/ArcCAF.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Tail/ArcCAF.cs"
+    },
+    {
+      "engine_family": "Tail",
+      "handler_module": "ArcPKG",
+      "source_file": "Tail/ArcPKG.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Tail/ArcPKG.cs"
+    },
+    {
+      "engine_family": "Tamamo",
+      "handler_module": "ArcPCK",
+      "source_file": "Tamamo/ArcPCK.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Tamamo/ArcPCK.cs"
+    },
+    {
+      "engine_family": "TamaSoft",
+      "handler_module": "ArcEPK",
+      "source_file": "TamaSoft/ArcEPK.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/TamaSoft/ArcEPK.cs"
+    },
+    {
+      "engine_family": "Tanaka",
+      "handler_module": "ArcARC0",
+      "source_file": "Tanaka/ArcARC0.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Tanaka/ArcARC0.cs"
+    },
+    {
+      "engine_family": "Tanaka",
+      "handler_module": "ArcARCG",
+      "source_file": "Tanaka/ArcARCG.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Tanaka/ArcARCG.cs"
+    },
+    {
+      "engine_family": "Tanaka",
+      "handler_module": "ArcBMX",
+      "source_file": "Tanaka/ArcBMX.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Tanaka/ArcBMX.cs"
+    },
+    {
+      "engine_family": "Tanaka",
+      "handler_module": "ArcMBF",
+      "source_file": "Tanaka/ArcMBF.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Tanaka/ArcMBF.cs"
+    },
+    {
+      "engine_family": "Tanaka",
+      "handler_module": "ArcSMV",
+      "source_file": "Tanaka/ArcSMV.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Tanaka/ArcSMV.cs"
+    },
+    {
+      "engine_family": "Tanaka",
+      "handler_module": "ArcVPK",
+      "source_file": "Tanaka/ArcVPK.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Tanaka/ArcVPK.cs"
+    },
+    {
+      "engine_family": "Tanaka",
+      "handler_module": "ArcWRC",
+      "source_file": "Tanaka/ArcWRC.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Tanaka/ArcWRC.cs"
+    },
+    {
+      "engine_family": "Tanaka",
+      "handler_module": "ArcWSM",
+      "source_file": "Tanaka/ArcWSM.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Tanaka/ArcWSM.cs"
+    },
+    {
+      "engine_family": "TanukiSoft",
+      "handler_module": "ArcTAC",
+      "source_file": "TanukiSoft/ArcTAC.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/TanukiSoft/ArcTAC.cs"
+    },
+    {
+      "engine_family": "Taskforce",
+      "handler_module": "ArcDAT",
+      "source_file": "Taskforce/ArcDAT.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Taskforce/ArcDAT.cs"
+    },
+    {
+      "engine_family": "TechGian",
+      "handler_module": "ArcBIN",
+      "source_file": "TechGian/ArcBIN.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/TechGian/ArcBIN.cs"
+    },
+    {
+      "engine_family": "TechnoBrain",
+      "handler_module": "ArcIPQ",
+      "source_file": "TechnoBrain/ArcIPQ.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/TechnoBrain/ArcIPQ.cs"
+    },
+    {
+      "engine_family": "Tmr-Hiro",
+      "handler_module": "ArcPAC",
+      "source_file": "Tmr-Hiro/ArcPAC.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Tmr-Hiro/ArcPAC.cs"
+    },
+    {
+      "engine_family": "TopCat",
+      "handler_module": "ArcTCD1",
+      "source_file": "TopCat/ArcTCD1.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/TopCat/ArcTCD1.cs"
+    },
+    {
+      "engine_family": "TopCat",
+      "handler_module": "ArcTCD3",
+      "source_file": "TopCat/ArcTCD3.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/TopCat/ArcTCD3.cs"
+    },
+    {
+      "engine_family": "Triangle",
+      "handler_module": "ArcBMX",
+      "source_file": "Triangle/ArcBMX.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Triangle/ArcBMX.cs"
+    },
+    {
+      "engine_family": "Triangle",
+      "handler_module": "ArcCGF",
+      "source_file": "Triangle/ArcCGF.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Triangle/ArcCGF.cs"
+    },
+    {
+      "engine_family": "Triangle",
+      "handler_module": "ArcDAT",
+      "source_file": "Triangle/ArcDAT.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Triangle/ArcDAT.cs"
+    },
+    {
+      "engine_family": "Triangle",
+      "handler_module": "ArcIAF",
+      "source_file": "Triangle/ArcIAF.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Triangle/ArcIAF.cs"
+    },
+    {
+      "engine_family": "Triangle",
+      "handler_module": "ArcSUD",
+      "source_file": "Triangle/ArcSUD.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Triangle/ArcSUD.cs"
+    },
+    {
+      "engine_family": "Ucom",
+      "handler_module": "ArcDATA",
+      "source_file": "Ucom/ArcDATA.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Ucom/ArcDATA.cs"
+    },
+    {
+      "engine_family": "Ucom",
+      "handler_module": "ArcUK",
+      "source_file": "Ucom/ArcUK.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Ucom/ArcUK.cs"
+    },
+    {
+      "engine_family": "uGOS",
+      "handler_module": "ArcDET",
+      "source_file": "uGOS/ArcDET.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/uGOS/ArcDET.cs"
+    },
+    {
+      "engine_family": "UMeSoft",
+      "handler_module": "ArcMGX",
+      "source_file": "UMeSoft/ArcMGX.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/UMeSoft/ArcMGX.cs"
+    },
+    {
+      "engine_family": "UMeSoft",
+      "handler_module": "ArcPK",
+      "source_file": "UMeSoft/ArcPK.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/UMeSoft/ArcPK.cs"
+    },
+    {
+      "engine_family": "Unity",
+      "handler_module": "ArcASSET",
+      "source_file": "Unity/ArcASSET.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Unity/ArcASSET.cs"
+    },
+    {
+      "engine_family": "Unity",
+      "handler_module": "ArcBIN",
+      "source_file": "Unity/ArcBIN.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Unity/ArcBIN.cs"
+    },
+    {
+      "engine_family": "Unity",
+      "handler_module": "ArcDSM",
+      "source_file": "Unity/ArcDSM.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Unity/ArcDSM.cs"
+    },
+    {
+      "engine_family": "Unity",
+      "handler_module": "ArcSpVM",
+      "source_file": "Unity/ArcSpVM.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Unity/ArcSpVM.cs"
+    },
+    {
+      "engine_family": "Unity",
+      "handler_module": "ArcUnityFS",
+      "source_file": "Unity/ArcUnityFS.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Unity/ArcUnityFS.cs"
+    },
+    {
+      "engine_family": "Unity",
+      "handler_module": "ArcDAT",
+      "source_file": "Unity/Gx4Lib/ArcDAT.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Unity/Gx4Lib/ArcDAT.cs"
+    },
+    {
+      "engine_family": "Unity",
+      "handler_module": "ArcDAT",
+      "source_file": "Unity/PMaster/ArcDAT.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Unity/PMaster/ArcDAT.cs"
+    },
+    {
+      "engine_family": "Valkyria",
+      "handler_module": "ArcAM2",
+      "source_file": "Valkyria/ArcAM2.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Valkyria/ArcAM2.cs"
+    },
+    {
+      "engine_family": "Valkyria",
+      "handler_module": "ArcDAT",
+      "source_file": "Valkyria/ArcDAT.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Valkyria/ArcDAT.cs"
+    },
+    {
+      "engine_family": "Valkyria",
+      "handler_module": "ArcODN",
+      "source_file": "Valkyria/ArcODN.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Valkyria/ArcODN.cs"
+    },
+    {
+      "engine_family": "VnEngine",
+      "handler_module": "ArcAXR",
+      "source_file": "VnEngine/ArcAXR.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/VnEngine/ArcAXR.cs"
+    },
+    {
+      "engine_family": "VnSystem",
+      "handler_module": "ArcVFS",
+      "source_file": "VnSystem/ArcVFS.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/VnSystem/ArcVFS.cs"
+    },
+    {
+      "engine_family": "WildBug",
+      "handler_module": "ArcWBP",
+      "source_file": "WildBug/ArcWBP.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/WildBug/ArcWBP.cs"
+    },
+    {
+      "engine_family": "Will",
+      "handler_module": "ArcPNA",
+      "source_file": "Will/ArcPNA.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Will/ArcPNA.cs"
+    },
+    {
+      "engine_family": "Will",
+      "handler_module": "ArcPulltop",
+      "source_file": "Will/ArcPulltop.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Will/ArcPulltop.cs"
+    },
+    {
+      "engine_family": "Will",
+      "handler_module": "ArcWILL",
+      "source_file": "Will/ArcWILL.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Will/ArcWILL.cs"
+    },
+    {
+      "engine_family": "Will",
+      "handler_module": "ArcWIP",
+      "source_file": "Will/ArcWIP.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Will/ArcWIP.cs"
+    },
+    {
+      "engine_family": "Winters",
+      "handler_module": "ArcCFP",
+      "source_file": "Winters/ArcCFP.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Winters/ArcCFP.cs"
+    },
+    {
+      "engine_family": "Winters",
+      "handler_module": "ArcDAT",
+      "source_file": "Winters/ArcDAT.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Winters/ArcDAT.cs"
+    },
+    {
+      "engine_family": "Winters",
+      "handler_module": "ArcIFP",
+      "source_file": "Winters/ArcIFP.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Winters/ArcIFP.cs"
+    },
+    {
+      "engine_family": "Winters",
+      "handler_module": "ArcIFX",
+      "source_file": "Winters/ArcIFX.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Winters/ArcIFX.cs"
+    },
+    {
+      "engine_family": "Xuse",
+      "handler_module": "ArcBIN",
+      "source_file": "Xuse/ArcBIN.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Xuse/ArcBIN.cs"
+    },
+    {
+      "engine_family": "Xuse",
+      "handler_module": "ArcGD",
+      "source_file": "Xuse/ArcGD.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Xuse/ArcGD.cs"
+    },
+    {
+      "engine_family": "Xuse",
+      "handler_module": "ArcNT",
+      "source_file": "Xuse/ArcNT.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Xuse/ArcNT.cs"
+    },
+    {
+      "engine_family": "Xuse",
+      "handler_module": "ArcWAG",
+      "source_file": "Xuse/ArcWAG.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Xuse/ArcWAG.cs"
+    },
+    {
+      "engine_family": "Xuse",
+      "handler_module": "ArcWVB",
+      "source_file": "Xuse/ArcWVB.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Xuse/ArcWVB.cs"
+    },
+    {
+      "engine_family": "Xuse",
+      "handler_module": "ArcXARC",
+      "source_file": "Xuse/ArcXARC.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Xuse/ArcXARC.cs"
+    },
+    {
+      "engine_family": "Xuse",
+      "handler_module": "ArcXuse",
+      "source_file": "Xuse/ArcXuse.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Xuse/ArcXuse.cs"
+    },
+    {
+      "engine_family": "YaneSDK",
+      "handler_module": "ArcDAT",
+      "source_file": "YaneSDK/ArcDAT.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/YaneSDK/ArcDAT.cs"
+    },
+    {
+      "engine_family": "YaneSDK",
+      "handler_module": "ArcHibiki",
+      "source_file": "YaneSDK/ArcHibiki.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/YaneSDK/ArcHibiki.cs"
+    },
+    {
+      "engine_family": "Yatagarasu",
+      "handler_module": "ArcPKG",
+      "source_file": "Yatagarasu/ArcPKG.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Yatagarasu/ArcPKG.cs"
+    },
+    {
+      "engine_family": "Yatagarasu",
+      "handler_module": "ArcPKG2",
+      "source_file": "Yatagarasu/ArcPKG2.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Yatagarasu/ArcPKG2.cs"
+    },
+    {
+      "engine_family": "Youkai",
+      "handler_module": "ArcDAT",
+      "source_file": "Youkai/ArcDAT.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Youkai/ArcDAT.cs"
+    },
+    {
+      "engine_family": "Yox",
+      "handler_module": "ArcYOX",
+      "source_file": "Yox/ArcYOX.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Yox/ArcYOX.cs"
+    },
+    {
+      "engine_family": "Yuka",
+      "handler_module": "ArcYKC",
+      "source_file": "Yuka/ArcYKC.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Yuka/ArcYKC.cs"
+    },
+    {
+      "engine_family": "YuRis",
+      "handler_module": "ArcYPF",
+      "source_file": "YuRis/ArcYPF.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/YuRis/ArcYPF.cs"
+    },
+    {
+      "engine_family": "Zyx",
+      "handler_module": "ArcBDF",
+      "source_file": "Zyx/ArcBDF.cs",
+      "source_url": "https://github.com/morkt/GARbro/blob/master/ArcFormats/Zyx/ArcBDF.cs"
+    }
+  ]
+}

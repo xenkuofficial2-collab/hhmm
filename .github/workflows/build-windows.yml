@@ -1,0 +1,169 @@
+name: Build KotoBridge
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "native/**"
+      - "tests/**"
+      - "README.md"
+      - "CHANGELOG.md"
+      - "docs/**"
+      - "licenses/**"
+      - "pyproject.toml"
+      - "requirements.txt"
+      - ".github/workflows/build-windows.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "native/**"
+      - "tests/**"
+      - "README.md"
+      - "CHANGELOG.md"
+      - "docs/**"
+      - "licenses/**"
+      - "pyproject.toml"
+      - "requirements.txt"
+      - "native/**"
+      - ".github/workflows/build-windows.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Checkout pinned GARbro source
+        uses: actions/checkout@v4
+        with:
+          repository: morkt/GARbro
+          ref: b09ee4570ccb1daf6ac56710ee8934dc0b8baeb0
+          path: external/GARbro
+          persist-credentials: false
+      - uses: microsoft/setup-msbuild@v2
+      - uses: NuGet/setup-nuget@v2
+      - name: Install Python app and build tools
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e . pytest pyinstaller
+      - name: Restore and build GARbro archive readers
+        shell: pwsh
+        run: |
+          # GARbro's legacy projects import this file even when packages.config has
+          # already been restored by NuGet.exe. Supply an empty shim rather than
+          # requiring the obsolete NuGet.targets bootstrap.
+          New-Item -ItemType Directory -Force external/GARbro/.nuget | Out-Null
+          Set-Content -Path external/GARbro/.nuget/NuGet.targets -Value '<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003" />' -Encoding utf8NoBOM
+          nuget restore external/GARbro/GARbro.sln -PackagesDirectory external/GARbro/packages -NonInteractive -Verbosity quiet
+          msbuild external/GARbro/ArcFormats/ArcFormats.csproj /m /p:Configuration=Release /p:TargetFrameworkVersion=v4.8 /p:PreBuildEvent= /verbosity:minimal
+      - name: Build KotoBridge GARbro host
+        shell: pwsh
+        run: |
+          $garbroBin = Join-Path $env:GITHUB_WORKSPACE "external\GARbro\bin\Release"
+          dotnet build native/KotoBridge.GARbroHost/KotoBridge.GARbroHost.csproj --configuration Release --output build/garbro-host "-p:GarbroBinDir=$garbroBin"
+          New-Item -ItemType Directory -Force build/garbro-host | Out-Null
+          Copy-Item -Path "$garbroBin\*" -Destination build/garbro-host -Recurse -Force
+      - name: Validate GARbro runtime with synthetic LIB archive
+        shell: pwsh
+        run: |
+          $fixture = Join-Path $env:RUNNER_TEMP "kotobridge-garbro-synthetic.lib"
+          $manifest = Join-Path $env:RUNNER_TEMP "kotobridge-garbro-manifest.json"
+          $expected = Join-Path $env:RUNNER_TEMP "kotobridge-garbro-expected.bin"
+          $output = Join-Path $env:RUNNER_TEMP "kotobridge-garbro-output"
+          python scripts/create_garbro_lib_fixture.py $fixture $manifest $expected
+          $garbroHostExe = "build/garbro-host/KotoBridge.GARbroHost.exe"
+          $catalog = & $garbroHostExe catalog | ConvertFrom-Json
+          if (-not $catalog.success -or $catalog.archive_format_count -lt 100) { throw "GARbro reader catalog did not load: $($catalog.error)" }
+          $inspection = & $garbroHostExe inspect $fixture | ConvertFrom-Json
+          if (-not $inspection.success -or $inspection.format.tag -ne "LIB" -or $inspection.entry_count -ne 1) { throw "GARbro could not inspect the synthetic LIB fixture: $($inspection.error)" }
+          $extract = & $garbroHostExe extract-selected $fixture $output $manifest | ConvertFrom-Json
+          if (-not $extract.success -or $extract.files_extracted -ne 1) { throw "GARbro selected-entry extraction failed: $($extract.error)" }
+          $actualHash = (Get-FileHash -Algorithm SHA256 (Join-Path $output "exec.dat")).Hash
+          $expectedHash = (Get-FileHash -Algorithm SHA256 $expected).Hash
+          if ($actualHash -ne $expectedHash) { throw "GARbro selected-entry extraction changed the fixture bytes." }
+          Write-Host "GARbro runtime passed: $($catalog.archive_format_count) archive readers loaded; LIB listing and selected-entry extraction passed."
+          Remove-Item -Force -ErrorAction SilentlyContinue $fixture,$manifest,$expected
+          Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $output
+      - name: Build bundled native engine runtime
+        run: dotnet publish native/KotoBridge.EngineHost/KotoBridge.EngineHost.csproj --configuration Release --runtime win-x64 --self-contained true --output build/native
+      - name: Verify bundled native engine catalog
+        shell: pwsh
+        run: |
+          $report = & build/native/KotoBridge.EngineHost.exe catalog | ConvertFrom-Json
+          if (-not $report.success -or $report.engines.Count -lt 25) { throw "Native engine catalog validation failed." }
+      - name: Validate Malie VM extraction and rebuild (temporary upstream fixture)
+        shell: pwsh
+        run: |
+          $fixture = Join-Path $env:RUNNER_TEMP "malie-reference-EXEC.DAT"
+          $rows = Join-Path $env:RUNNER_TEMP "malie-reference-rows.jsonl"
+          $translatedRows = Join-Path $env:RUNNER_TEMP "malie-reference-translation.jsonl"
+          $rebuilt = Join-Path $env:RUNNER_TEMP "malie-reference-rebuilt.EXEC"
+          $recheckRows = Join-Path $env:RUNNER_TEMP "malie-reference-recheck.jsonl"
+          $sourceUri = "https://raw.githubusercontent.com/Gertram/MalieScriptEditor/a7e6bbf64e068b67961cb4bb0dc3feffcf3191a2/MSELibTest/EXEC.DAT"
+          try {
+            Invoke-WebRequest -Uri $sourceUri -OutFile $fixture
+            $before = (Get-FileHash -Algorithm SHA256 $fixture).Hash
+            $extract = & build/native/KotoBridge.EngineHost.exe malie-extract $fixture $rows | ConvertFrom-Json
+            if (-not $extract.success -or $extract.rows -lt 1) { throw "Malie extraction failed: $($extract.error)" }
+            $dialogue = Get-Content $rows | ForEach-Object { $_ | ConvertFrom-Json } | Where-Object { $_.kind -eq "dialogue" } | Select-Object -First 1
+            if ($null -eq $dialogue) { throw "The Malie fixture contained no dialogue row." }
+            $dialogue.target = $dialogue.source + " [KotoBridge CI]"
+            $dialogue | ConvertTo-Json -Compress -Depth 8 | Set-Content -Path $translatedRows -Encoding utf8NoBOM
+            $insert = & build/native/KotoBridge.EngineHost.exe malie-insert $fixture $translatedRows $rebuilt | ConvertFrom-Json
+            if (-not $insert.success -or $insert.rows_applied -ne 1) { throw "Malie reinsertion failed: $($insert.error)" }
+            $recheck = & build/native/KotoBridge.EngineHost.exe malie-extract $rebuilt $recheckRows | ConvertFrom-Json
+            if (-not $recheck.success) { throw "The rebuilt Malie EXEC could not be parsed again: $($recheck.error)" }
+            $after = (Get-FileHash -Algorithm SHA256 $fixture).Hash
+            if ($before -ne $after) { throw "The original Malie fixture was modified." }
+            Write-Host "Malie VM integration passed: $($extract.rows) rows extracted; one dialogue row rebuilt and re-parsed."
+          }
+          finally {
+            Remove-Item -Force -ErrorAction SilentlyContinue $fixture,$rows,$translatedRows,$rebuilt,$recheckRows
+          }
+      - name: Run Python tests
+        run: python -m pytest -q
+      - name: Build KotoBridge desktop app
+        run: pyinstaller --noconfirm --clean --windowed --name KotoBridge --paths src --collect-all keyring --add-data "src/kotobridge/data;kotobridge/data" src/kotobridge/__main__.py
+      - name: Bundle native engine runtime inside the app
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist/KotoBridge/native | Out-Null
+          Copy-Item -Path build/native/* -Destination dist/KotoBridge/native -Recurse -Force
+      - name: Bundle GARbro archive runtime inside the app
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist/KotoBridge/garbro | Out-Null
+          Copy-Item -Path build/garbro-host/* -Destination dist/KotoBridge/garbro -Recurse -Force
+      - name: Copy application and third-party license notices
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist/KotoBridge/licenses | Out-Null
+          Copy-Item LICENSE dist/KotoBridge/licenses/KotoBridge-LICENSE.txt -Force
+          Copy-Item licenses/CAMELLIA-NOTICE.md dist/KotoBridge/licenses/CAMELLIA-NOTICE.md -Force
+          Copy-Item licenses/GARBRO-MALIE-REFERENCE-NOTICE.md dist/KotoBridge/licenses/GARBRO-MALIE-REFERENCE-NOTICE.md -Force
+          Copy-Item licenses/GARBRO-LICENSE.txt dist/KotoBridge/licenses/GARBRO-LICENSE.txt -Force
+          Copy-Item licenses/GARBRO-NOTICE.md dist/KotoBridge/licenses/GARBRO-NOTICE.md -Force
+          Copy-Item licenses/GARBRO-RUNTIME-NOTICE.md dist/KotoBridge/licenses/GARBRO-RUNTIME-NOTICE.md -Force
+          Copy-Item native/KotoBridge.EngineCore/UPSTREAM-LICENSE.txt dist/KotoBridge/licenses/ENGINECORE-UPSTREAM-LICENSE.txt -Force
+          Copy-Item native/KotoBridge.EngineCore/UPSTREAM-NOTICE.md dist/KotoBridge/licenses/ENGINECORE-UPSTREAM-NOTICE.md -Force
+          Copy-Item native/KotoBridge.EngineCore/Malie/MseLib/MSE-LICENSE.txt dist/KotoBridge/licenses/MALIE-MSE-LICENSE.txt -Force
+      - name: Package standalone Windows app
+        shell: pwsh
+        run: Compress-Archive -Path dist/KotoBridge/* -DestinationPath KotoBridge-windows-x64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KotoBridge-windows-x64
+          path: KotoBridge-windows-x64.zip
+          if-no-files-found: error

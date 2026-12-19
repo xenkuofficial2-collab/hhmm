@@ -1,0 +1,19 @@
+﻿namespace KotoBridge.EngineCore
+{
+    public struct ScriptString
+    {
+        public ScriptString(string text, ScriptStringType type)
+        {
+            Text = text;
+            Type = type;
+        }
+
+        public string Text;
+        public ScriptStringType Type;
+
+        public override string ToString()
+        {
+            return Text;
+        }
+    }
+}
