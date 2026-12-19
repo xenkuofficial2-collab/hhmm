@@ -22,6 +22,11 @@ namespace KotoBridge.EngineCore.Malie.MseLib
         public override void Write(BinaryWriter writer)
         {
             base.Write(writer);
+            if (Command == null)
+            {
+                writer.Write(CommandOffset);
+                return;
+            }
             writer.Write((Command.Offset & 0xffffff) | (CommandOffset&0x0f000000));
         }
     }

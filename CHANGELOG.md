@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — Malie EXEC parser fixes, new settings window
+
+- **Fixed "Stream length must be non-negative and less than 2^31 - 1 - origin" when reading a Malie EXEC.** Select-menu entries that are plain numbers (values such as `0x80000001`) were treated as string pointers and the parser tried to seek to them. Only entries that point inside the VM data block are read as menu strings now.
+- Fixed three more failures that were hiding behind it on the same file: popping an empty VM stack aborted parsing (it now reads as 0), a jump whose operand is not a command boundary aborted parsing (it is kept unresolved and written back unchanged), and a message call that carries a string pointer instead of a dialogue index crashed chapter building (it is skipped, as it has no dialogue line).
+- Relaxed the jump-table end check, which rejected tables that correctly stop at `MALIE_END`.
+- Checked against a real 6.5 MB EXEC: the data-string block is still reconstructed byte-for-byte, so the round-trip check used before patching is unaffected.
+- New RuneTranslate-style **Settings** window (sidebar, provider list with status, key save/test, default provider, theme, languages).
+
 ## 0.3.17 — Camellia fix, all GARbro Malie schemes, key finder, themes and quality check
 
 - **Fixed the Malie "could not find a script resource" failure on encrypted games such as Kaminoyu.** The fourth Camellia lookup table (S4) was built with a plain shift instead of a byte rotation, so every entry from 0x80 upward was wrong and no real archive header could decrypt. Encrypt and decrypt shared the mistake, so the round-trip tests passed. The tables now match GARbro's tables entry for entry.

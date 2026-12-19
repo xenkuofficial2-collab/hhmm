@@ -39,11 +39,32 @@ def invert_hex(color: str) -> str:
     return "#%02x%02x%02x" % (round(r * 255), round(g * 255), round(b * 255))
 
 
+# Hand-tuned dark counterparts for the colours that carry the visual hierarchy
+# (page vs. card, borders, tinted chips); everything else is inverted automatically.
+_DARK_OVERRIDES = {
+    "#f5f6fb": "#0f1015",  # page background (darker than cards)
+    "#e5e7ef": "#2b2d38",  # card / divider borders
+    "#d6d9e6": "#3d4050",  # stronger borders, hover outlines
+    "#efeefe": "#26244f",  # tinted chips
+    "#f0f1f7": "#1f212b",  # neutral hover surfaces
+    "#7b8094": "#9298ad",  # muted text
+    "#5b58d6": "#8c88ff",  # accent fill
+    "#4a47c4": "#a29fff",  # accent hover
+}
+
+
+def _dark_color(match: "re.Match[str]") -> str:
+    color = match.group(0).lower()
+    return _DARK_OVERRIDES.get(color) or invert_hex(color)
+
+
 def build_stylesheet(light_qss: str, dark: bool) -> str:
     if not dark:
         return light_qss + EXTRA_QSS % _LIGHT
-    return _HEX.sub(lambda m: invert_hex(m.group(0)), light_qss) + EXTRA_QSS % _DARK
+    return _HEX.sub(_dark_color, light_qss) + EXTRA_QSS % _DARK
 
 
 def adapt_color(color: str, dark: bool) -> str:
-    return invert_hex(color) if dark else color
+    if not dark:
+        return color
+    return _DARK_OVERRIDES.get(color.lower()) or invert_hex(color)

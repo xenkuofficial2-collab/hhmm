@@ -54,12 +54,16 @@ namespace KotoBridge.EngineCore.Malie.MseLib
             for (int i = 0; i < chapterIndex.Count; i++)
             {
                 var index = chapterIndex[i];
-                string title = chapterNames[i];
-                var endIndex = (int)chapterRegion[i];
+                string title = i < chapterNames.Count ? chapterNames[i] : $"Chapter {i + 1}";
+                var endIndex = Math.Min((int)chapterRegion[i], moji.Count);
                 var lines = new List<ChapterString>();
                 for (var j = (int)index; j < endIndex; j++)
                 {
                     var name = moji[j].Name;
+                    // Some _ms_message calls carry a string pointer or id instead of a dialogue-table
+                    // index; they have no entry in the dialogue table, so there is nothing to translate.
+                    if (moji[j].Index >= (uint)Strings.Count)
+                        continue;
                     var text = Strings[(int)moji[j].Index];
                     lines.Add(new ChapterString(name, text));
                 }
@@ -77,6 +81,12 @@ namespace KotoBridge.EngineCore.Malie.MseLib
         }
 
         private const int MaximumTableItems = 1_000_000;
+
+        // Real scripts occasionally pop more than the simplified stack model pushed
+        // (the model only tracks what the dialogue extraction needs), so an empty stack
+        // must read as 0 instead of aborting the whole file.
+        private static uint PopOrZero(Stack<uint> stack) => stack.Count > 0 ? stack.Pop() : 0u;
+        private static uint PeekOrZero(Stack<uint> stack) => stack.Count > 0 ? stack.Peek() : 0u;
 
         private static int ReadBoundedCount(BinaryReader reader, string tableName)
         {
@@ -270,11 +280,20 @@ namespace KotoBridge.EngineCore.Malie.MseLib
                     jmpTable.Add(pParma);
                 }
             }
-            if (reader.BaseStream.Position != end)
+            if (reader.BaseStream.Position > end)
                 throw new InvalidDataException("Malie jump-table parsing crossed the VM code boundary.");
+        }
+        private StringItem TryReadSelectString(BinaryReader reader, uint offset)
+        {
+            if (offset < VMDataOffset || offset - VMDataOffset >= VMDataLength)
+                return null;
+            return ReadDataString(reader, offset);
         }
         private StringItem ReadDataString(BinaryReader reader, uint offset)
         {
+            if ((long)offset > reader.BaseStream.Length - 2)
+                throw new InvalidDataException(
+                    $"Malie VM script pushes a string pointer at 0x{offset:X}, which is outside the {reader.BaseStream.Length:N0}-byte EXEC.");
             var localOffset = offset - VMDataOffset;
             if (DataStringsByOffset.TryGetValue(localOffset, out var value))
             {
@@ -342,7 +361,7 @@ namespace KotoBridge.EngineCore.Malie.MseLib
                     return new NoArgumentCommand(commandType);
                 case CommandType.POP_R32:
                     Disasm.Add($"POP_R32");
-                    vmStack.Pop();
+                    PopOrZero(vmStack);
                     return new NoArgumentCommand(commandType);
                 case CommandType.PUSH_INT32:
                 case CommandType.PUSH_UINT32:
@@ -381,7 +400,7 @@ namespace KotoBridge.EngineCore.Malie.MseLib
                         return new PushStringCommand(commandType, pLastString);
                     }
                 case CommandType.POP:
-                    vmStack.Pop();
+                    PopOrZero(vmStack);
                     Disasm.Add($"POP");
                     return new NoArgumentCommand(commandType);
                 case CommandType.PUSH_0:
@@ -406,73 +425,73 @@ namespace KotoBridge.EngineCore.Malie.MseLib
                     Disasm.Add($"NEG");
                     return new NoArgumentCommand(commandType);
                 case CommandType.ADD:
-                    vmStack.Pop();
+                    PopOrZero(vmStack);
                     Disasm.Add($"ADD");
                     return new NoArgumentCommand(commandType);
                 case CommandType.SUB:
-                    vmStack.Pop();
+                    PopOrZero(vmStack);
                     Disasm.Add($"SUB");
                     return new NoArgumentCommand(commandType);
                 case CommandType.MUL:
-                    vmStack.Pop();
+                    PopOrZero(vmStack);
                     Disasm.Add($"MUL");
                     return new NoArgumentCommand(commandType);
                 case CommandType.DIV:
-                    vmStack.Pop();
+                    PopOrZero(vmStack);
                     Disasm.Add($"DIV");
                     return new NoArgumentCommand(commandType);
                 case CommandType.MOD:
-                    vmStack.Pop();
+                    PopOrZero(vmStack);
                     Disasm.Add($"MOD");
                     return new NoArgumentCommand(commandType);
                 case CommandType.AND:
-                    vmStack.Pop();
+                    PopOrZero(vmStack);
                     Disasm.Add($"AND");
                     return new NoArgumentCommand(commandType);
                 case CommandType.OR:
-                    vmStack.Pop();
+                    PopOrZero(vmStack);
                     Disasm.Add($"OR");
                     return new NoArgumentCommand(commandType);
                 case CommandType.XOR:
-                    vmStack.Pop();
+                    PopOrZero(vmStack);
                     Disasm.Add($"XOR");
                     return new NoArgumentCommand(commandType);
                 case CommandType.BOOL1:
                     Disasm.Add($"BOOL1");
                     return new NoArgumentCommand(commandType);
                 case CommandType.BOOL2:
-                    vmStack.Pop();
+                    PopOrZero(vmStack);
                     Disasm.Add($"BOOL2");
                     return new NoArgumentCommand(commandType);
                 case CommandType.BOOL3:
-                    vmStack.Pop();
+                    PopOrZero(vmStack);
                     Disasm.Add($"BOOL3");
                     return new NoArgumentCommand(commandType);
                 case CommandType.BOOL4:
                     Disasm.Add($"BOOL4");
                     return new NoArgumentCommand(commandType);
                 case CommandType.ISL:
-                    vmStack.Pop();
+                    PopOrZero(vmStack);
                     Disasm.Add($"ISL");
                     return new NoArgumentCommand(commandType);
                 case CommandType.ISLE:
-                    vmStack.Pop();
+                    PopOrZero(vmStack);
                     Disasm.Add($"ISLE");
                     return new NoArgumentCommand(commandType);
                 case CommandType.ISNLE:
-                    vmStack.Pop();
+                    PopOrZero(vmStack);
                     Disasm.Add($"ISNLE");
                     return new NoArgumentCommand(commandType);
                 case CommandType.ISNL:
-                    vmStack.Pop();
+                    PopOrZero(vmStack);
                     Disasm.Add($"ISNL");
                     return new NoArgumentCommand(commandType);
                 case CommandType.ISEQ:
-                    vmStack.Pop();
+                    PopOrZero(vmStack);
                     Disasm.Add($"ISEQ");
                     return new NoArgumentCommand(commandType);
                 case CommandType.ISNEQ:
-                    vmStack.Pop();
+                    PopOrZero(vmStack);
                     Disasm.Add($"ISNEQ");
                     return new NoArgumentCommand(commandType);
                 case CommandType.SHL:
@@ -481,7 +500,7 @@ namespace KotoBridge.EngineCore.Malie.MseLib
                     Disasm.Add($"SHL");
                     return new NoArgumentCommand(commandType);
                 case CommandType.SAR:
-                    vmStack.Pop();
+                    PopOrZero(vmStack);
                     Disasm.Add($"SAR");
                     return new NoArgumentCommand(commandType);
                 case CommandType.INC:
@@ -603,8 +622,8 @@ namespace KotoBridge.EngineCore.Malie.MseLib
                         }
                         else if (pParma == _ms_message)
                         {
-                            vmStack.Pop();
-                            moji.Index = vmStack.Peek() & ~0x80000000;
+                            PopOrZero(vmStack);
+                            moji.Index = PeekOrZero(vmStack) & ~0x80000000;
                             while (vmStack.Count != 0) vmStack.Pop();
                             vmStack.Push(0);
                             v.Add(moji);
@@ -629,10 +648,13 @@ namespace KotoBridge.EngineCore.Malie.MseLib
                         }
                         else if (pParma == System_GetResult)
                         {
-                            foreach (var x in selectTable.Where(y=>y != 0x80000064))
+                            foreach (var x in selectTable)
                             {
-                                var s = ReadDataString(reader, x);
-                                s.Tag = StringTag.Select;
+                                // Menu entries are only string pointers when they land inside the VM data
+                                // block; plain numbers (flagged 0x8000xxxx values, ids, counts) are skipped.
+                                var s = TryReadSelectString(reader, x);
+                                if (s != null)
+                                    s.Tag = StringTag.Select;
                             }
                         }
                         else if (pParma == FrameLayer_SendMessage && vmStack.Count > 4)
@@ -657,7 +679,9 @@ namespace KotoBridge.EngineCore.Malie.MseLib
                 var offset = jump.CommandOffset & 0xffffff;// arg.Command.Offset + arg.Value- codeOffset;
                 if (!CommandsTable.TryGetValue(offset, out var command))
                 {
-                    throw new Exception("Command ptr incorrect");
+                    // Operand does not land on a decoded command (dead code or an encoded flag word).
+                    // Leave the jump unresolved; it is written back unchanged.
+                    continue;
                 }
                 jump.Command = command;
                 index++;

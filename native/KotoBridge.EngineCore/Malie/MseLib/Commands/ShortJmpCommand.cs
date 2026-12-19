@@ -20,7 +20,7 @@ namespace KotoBridge.EngineCore.Malie.MseLib
         public override void Write(BinaryWriter writer)
         {
             base.Write(writer);
-            writer.Write(Command.Offset);
+            writer.Write(Command == null ? CommandOffset : Command.Offset);
         }
     }
 }
